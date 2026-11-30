@@ -8,9 +8,10 @@
 (function(){
   const WD = ['월','화','수','목','금','토','일'];
   const SLOT = {L:'런치', D:'디너', F:'풀타임'};
-  const CODE = {F:'출근', L:'런치만', D:'디너만', LW:'런치', DW:'디너', H:'반휴무', O:'휴무', V:'월차', N:'—'};
-  const CODES = ['F','L','D','LW','DW','H','O','V','N'];
-  const CODE_ST = {F:'출근', LW:'런치', DW:'디너', L:'런치만(반휴)', D:'디너만(반휴)', O:'휴무', V:'월차'};
+  const CODE = {F:'출근', L:'런치만', D:'디너만', LW:'런치', DW:'디너', H:'반휴무', O:'휴무', V:'월차', LV:'런치만(반차)', DV:'디너만(반차)', SK:'병가', N:'—'};
+  const CODES = ['F','L','D','LW','DW','H','O','V','LV','DV','SK','N'];
+  const CODE_ST = {F:'출근', LW:'런치', DW:'디너', L:'런치만(반휴)', D:'디너만(반휴)', LV:'런치만(반차)', DV:'디너만(반차)', O:'휴무', V:'월차', SK:'병가'};
+  // 반차(LV·DV, 2026-11-30): 일한 0.5 + 반차 0.5 인정 = 근무 1일, 휴무 안 깎임 / 병가(SK): 근무·휴무 둘 다 아님, 일수만 따로 셈
   const CODE_PT = {F:'풀타임', L:'런치', D:'디너', O:'휴무', N:'—'};
   const isPt = p => p && (p.kind === 'pt' || p.kind === 'tmp');
   const cOf = c => c === 'H' ? 'L' : c;
@@ -556,7 +557,7 @@
   window.dmShMonth = n => { SH.ym = ymAdd(SH.ym, n); shLoad(true); };
   const v = (d, sid) => (SH.map[d] || {})[sid] || 'N';
   const active = (p, d) => (p.active || []).includes(d);
-  function cnt2(d){ let l = 0, dn = 0; SH.d.roster.forEach(p => { if (!active(p, d)) return; const x = v(d, p.id); if (x === 'F') { l++; dn++; } else if (x === 'L' || x === 'H' || x === 'LW') l++; else if (x === 'D' || x === 'DW') dn++; }); return [l, dn]; }
+  function cnt2(d){ let l = 0, dn = 0; SH.d.roster.forEach(p => { if (!active(p, d)) return; const x = v(d, p.id); if (x === 'F') { l++; dn++; } else if (x === 'L' || x === 'H' || x === 'LW' || x === 'LV') l++; else if (x === 'D' || x === 'DW' || x === 'DV') dn++; }); return [l, dn]; }
   function shDraw(){
     const d = SH.d, B = document.getElementById('sh-body'); if (!B) return;
     const st = ['임시 · 매장 작성 중','제출됨 · 본사 확인 대기','확정'][d.status] || '';
@@ -614,7 +615,7 @@
   function prevCol(x, i){
     const P = SH.prev, pd = P.n + x, pmn = +P.ym.slice(5), pv = sid => (P.map[pd] || {})[sid] || 'N';
     const ppl = P.roster.filter(p => (p.active || []).includes(pd));
-    let l = 0, dn = 0; ppl.forEach(p => { const c = pv(p.id); if (c === 'F') { l++; dn++; } else if (c === 'L' || c === 'H' || c === 'LW') l++; else if (c === 'D' || c === 'DW') dn++; });
+    let l = 0, dn = 0; ppl.forEach(p => { const c = pv(p.id); if (c === 'F') { l++; dn++; } else if (c === 'L' || c === 'H' || c === 'LW' || c === 'LV') l++; else if (c === 'D' || c === 'DW' || c === 'DV') dn++; });
     return `<div class="dm-col prevm ${i >= 5 ? 'we' : ''}" title="${pmn}월 ${pd}일 · 지난달 시프트 (보기 전용 · 고치려면 ${pmn}월로 이동)">
       <div class="ch ${i === 5 ? 'sat' : i === 6 ? 'sun' : ''}" onclick="dmShMonth(-1)"><div class="dd"><b>${pmn}/${pd}</b><span>${WD[i]} · 지난달</span></div>
         <div class="n"><span>런치 <b>${l}</b></span><span>디너 <b>${dn}</b></span></div></div>
@@ -632,13 +633,16 @@
         // 고칠 수 있으면 주간 보기처럼 칸마다 바로 고침 (2026-11-27)
         if (d.can_edit) {
           if (c === 'O' || c === 'V') off.push(nm + (c === 'V' ? '<small>(월차)</small>' : ''));
+          else if (c === 'SK') off.push(nm + '<small>(병가)</small>');
+          else if (c === 'LV' || c === 'DV') off.push(nm + '<small>(반차)</small>');
           else if ((c === 'L' || c === 'D') && !isPt(p)) off.push(nm + '<small>(반휴)</small>');
-          return `<div class="sl ms ${c}${fc(p)}" style="--pc:${colorOf(p.id)}" onclick="event.stopPropagation()"><b title="${nm}">${nm}</b><select aria-label="${nm} ${x}일 근무" onchange="dmShSet(${x},${p.id},this.value)">${codesOf(p, v(x, p.id)).map(([k, t]) => `<option value="${k}" ${c === k ? 'selected' : ''}>${t.replace(/\(.*\)/, '')}</option>`).join('')}</select></div>`;
+          return `<div class="sl ms ${c}${fc(p)}" style="--pc:${colorOf(p.id)}" onclick="event.stopPropagation()"><b title="${nm}">${nm}</b><select aria-label="${nm} ${x}일 근무" onchange="dmShSet(${x},${p.id},this.value)">${codesOf(p, v(x, p.id)).map(([k, t]) => `<option value="${k}" ${c === k ? 'selected' : ''}>${t.replace('(반휴)', '').replace('만(반차)', '반차')}</option>`).join('')}</select></div>`;
         }
-        if (c === 'O' || c === 'V') { off.push(nm + (c === 'V' ? '<small>(월차)</small>' : '')); return `<div class="r x${fc(p)}" style="--pc:${colorOf(p.id)}"><b>${nm}</b></div>`; }
+        if (c === 'O' || c === 'V' || c === 'SK') { off.push(nm + (c === 'V' ? '<small>(월차)</small>' : c === 'SK' ? '<small>(병가)</small>' : '')); return `<div class="r x${fc(p)}" style="--pc:${colorOf(p.id)}"><b>${nm}</b></div>`; }
         if (c === 'N') return `<div class="r na${fc(p)}"><b>${nm}</b><span>-</span></div>`;
         if ((c === 'L' || c === 'D') && !isPt(p)) off.push(nm + '<small>(반휴)</small>');
-        return `<div class="r${fc(p)}" style="--pc:${colorOf(p.id)}"><b>${nm}</b>${c === 'L' || c === 'LW' ? '<i class="L">런</i>' : c === 'D' || c === 'DW' ? '<i class="D">디</i>' : ''}</div>`;
+        if (c === 'LV' || c === 'DV') off.push(nm + '<small>(반차)</small>');
+        return `<div class="r${fc(p)}" style="--pc:${colorOf(p.id)}"><b>${nm}</b>${c === 'L' || c === 'LW' || c === 'LV' ? '<i class="L">런</i>' : c === 'D' || c === 'DW' || c === 'DV' ? '<i class="D">디</i>' : ''}</div>`;
       }).join('');
       return `<div class="md2 ${isWe(x) ? 'we' : ''} ${SH.sel === x ? 'sel' : ''} ${d.can_edit ? 'ed' : ''}" id="shm${x}" ${d.can_edit ? '' : `onclick="dmShDay(${x})"`}>
         <div class="mc" ${d.can_edit ? `onclick="dmShDay(${x})" title="이 날짜 한 번에 고치기 · 댓글"` : ''}><div class="dd"><b class="${cls(i)}">${x}</b><span class="${cls(i)}">${WD[i]}</span>${hasC ? '<i>💬</i>' : ''}</div><div class="n"><span>런치<b>${l}</b></span><span>디너<b>${dn}</b></span></div></div>
@@ -650,8 +654,8 @@
   function counterHtml(){
     const d = SH.d, n = dim(SH.ym);
     const rows = d.roster.filter(p => p.kind !== 'sup').map(p => {
-      let w = 0, o = 0, h = 0, vc = 0; const act = p.active || [];
-      act.forEach(x => { const c = cOf(v(x, p.id)); if (c === 'F') w++; else if (c === 'LW' || c === 'DW') w += .5; else if (c === 'L' || c === 'D') { w += .5; if (!isPt(p)) h++; } else if (c === 'V') { w++; vc++; } else if (c === 'O') o++; });
+      let w = 0, o = 0, h = 0, vc = 0, hv = 0, sk = 0; const act = p.active || [];
+      act.forEach(x => { const c = cOf(v(x, p.id)); if (c === 'F') w++; else if (c === 'LW' || c === 'DW') w += .5; else if (c === 'L' || c === 'D') { w += .5; if (!isPt(p)) h++; } else if (c === 'LV' || c === 'DV') { w++; hv++; } else if (c === 'V') { w++; vc++; } else if (c === 'SK') sk++; else if (c === 'O') o++; });
       // 기준 근무일: 주6일 = 매주 월요일 휴무, 주5일 = 매주 토·일 휴무 (소속 기간 안의 요일로 셈). 직원 현황의 기준 휴무가 있으면 그 값이 우선
       const wk = p.wk || 6;
       const base = p.kind !== 'staff' ? null : p.off != null ? act.length - p.off
@@ -663,22 +667,22 @@
       const offB = base == null ? null : act.length - base, offR = o + h / 2;
       const df = offB == null ? 0 : Math.round((offR - offB) * 10) / 10;
       const b = offB == null ? '<span class="na">기준 없음</span>' : df === 0 ? '<span class="dm-chip ok">맞음</span>' : df > 0 ? `<span class="dm-chip warn">휴무 ${df}일 초과</span>` : `<span class="dm-chip lack">휴무 ${-df}일 부족</span>`;
-      return `<tr><td><span class="dm-nm2"><i style="background:${colorOf(p.id)}"></i>${esc(p.name)}</span>${p.from ? ` <small class="na">${esc(p.from)}</small>` : ''}</td><td>${p.kind === 'staff' ? `주${wk}일` : `${daysTxt(p.days)} ${SLOT[p.slot] || ''}`}</td><td class="n">${base ?? '-'}</td><td class="n">${w}${vc ? ` <small class="na">(월차 ${vc})</small>` : ''}</td><td class="n">${offB ?? '-'}</td><td class="n">${offR}${h ? ` <small class="na">(반휴 ${h})</small>` : ''}</td><td>${b}</td></tr>`;
+      return `<tr><td><span class="dm-nm2"><i style="background:${colorOf(p.id)}"></i>${esc(p.name)}</span>${p.from ? ` <small class="na">${esc(p.from)}</small>` : ''}</td><td>${p.kind === 'staff' ? `주${wk}일` : `${daysTxt(p.days)} ${SLOT[p.slot] || ''}`}</td><td class="n">${base ?? '-'}</td><td class="n">${w}${vc || hv ? ` <small class="na">(${[vc ? `월차 ${vc}` : '', hv ? `반차 ${hv}` : ''].filter(Boolean).join(' · ')})</small>` : ''}</td><td class="n">${offB ?? '-'}</td><td class="n">${offR}${h ? ` <small class="na">(반휴 ${h})</small>` : ''}</td><td class="n">${sk || '-'}</td><td>${b}</td></tr>`;
     }).join('');
-    return `<div class="dm-tw"><table class="dm-t"><thead><tr><th>이름</th><th>근무 형태</th><th class="n">기준 근무일</th><th class="n">실 근무일</th><th class="n">기준 휴무</th><th class="n">실 휴무</th><th>상태</th></tr></thead><tbody>${rows || `<tr><td colspan="7" class="dm-empty">직원 현황에 직원을 먼저 등록해 주세요.</td></tr>`}</tbody></table></div>` + svHtml();
+    return `<div class="dm-tw"><table class="dm-t"><thead><tr><th>이름</th><th>근무 형태</th><th class="n">기준 근무일</th><th class="n">실 근무일</th><th class="n">기준 휴무</th><th class="n">실 휴무</th><th class="n">병가</th><th>상태</th></tr></thead><tbody>${rows || `<tr><td colspan="8" class="dm-empty">직원 현황에 직원을 먼저 등록해 주세요.</td></tr>`}</tbody></table></div>` + svHtml();
   }
   // 슈퍼바이저(직급 S.V) 휴무·월차 — 모든 매장 시프트 합산, 같은 날은 하루로 셈 (휴무 > 월차 > 반휴 순)
   function svHtml(){
     const list = (SH.d && SH.d.svs) || []; if (!list.length) return '';
-    const rk = { O:3, V:2, L:1, D:1, H:1 };
+    const rk = { O:4, V:3, SK:2, L:1, D:1, H:1, LV:1, DV:1 };
     const rows = list.map(sp => {
       const m = {}, put = (x, c) => { if (rk[c] && (!m[x] || rk[c] > rk[m[x]])) m[x] = c; };
       (sp.marks || []).forEach(([x, c]) => put(x, c)); // 다른 매장 기록
       if (sp.sup_id) for (let x = 1; x <= dim(SH.ym); x++) put(x, v(x, sp.sup_id)); // 이 매장은 화면 값으로 바로 반영
-      let o = 0, vc = 0, h = 0; Object.values(m).forEach(c => { if (c === 'O') o++; else if (c === 'V') vc++; else h++; });
-      return `<tr><td><span class="dm-nm2"><i style="background:#8a8476"></i>${esc(sp.name)}</span>${sp.rank ? ` <small class="na">${esc(sp.rank)}</small>` : ''}</td><td class="n">${o + h / 2}${h ? ` <small class="na">(반휴 ${h})</small>` : ''}</td><td class="n">${vc}</td></tr>`;
+      let o = 0, vc = 0, h = 0, hv = 0, sk = 0; Object.values(m).forEach(c => { if (c === 'O') o++; else if (c === 'V') vc++; else if (c === 'SK') sk++; else if (c === 'LV' || c === 'DV') hv++; else h++; });
+      return `<tr><td><span class="dm-nm2"><i style="background:#8a8476"></i>${esc(sp.name)}</span>${sp.rank ? ` <small class="na">${esc(sp.rank)}</small>` : ''}</td><td class="n">${o + h / 2}${h ? ` <small class="na">(반휴 ${h})</small>` : ''}</td><td class="n">${vc + hv / 2}${hv ? ` <small class="na">(반차 ${hv})</small>` : ''}</td><td class="n">${sk}</td></tr>`;
     }).join('');
-    return `<div class="dm-sh" style="margin-top:16px"><strong>슈퍼바이저</strong><small>모든 매장 시프트를 합쳐서 셈 · 같은 날 여러 매장에 찍혀 있으면 하루로 셈</small></div><div class="dm-tw"><table class="dm-t"><thead><tr><th>이름</th><th class="n">휴무</th><th class="n">월차</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    return `<div class="dm-sh" style="margin-top:16px"><strong>슈퍼바이저</strong><small>모든 매장 시프트를 합쳐서 셈 · 같은 날 여러 매장에 찍혀 있으면 하루로 셈</small></div><div class="dm-tw"><table class="dm-t"><thead><tr><th>이름</th><th class="n">휴무</th><th class="n">월차</th><th class="n">병가</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
   function cmtHtml(){
     const d = SH.d, W = weeks();
@@ -987,7 +991,7 @@
   .f2{display:flex;flex-direction:column;gap:5px;font-size:11px;color:#6b7364}.f2.wide{grid-column:1/-1}.f2 em{font-style:normal;color:#a0a797}
   .f2 input,.f2 select{border:1px solid #dfe3d9;border-radius:8px;min-height:38px;padding:0 10px;font-size:13px;color:#232621;background:#fff;width:100%}
   .dm-seg{display:flex;gap:6px;flex-wrap:wrap}.dm-seg button{border:1px solid #dfe3d9;background:#fff;border-radius:8px;padding:8px 14px;font-size:12.5px;color:#4a5244;cursor:pointer}.dm-seg button.on{background:#2d3726;border-color:#2d3726;color:#fff;font-weight:600}
-  .dm-seg.sm button{padding:6px 8px;font-size:11.5px}.dm-seg button.on.O,.dm-seg button.on.H{background:#c62429;border-color:#c62429}.dm-seg button.on.V{background:#7a4fa0;border-color:#7a4fa0}
+  .dm-seg.sm button{padding:6px 8px;font-size:11.5px}.dm-seg button.on.O,.dm-seg button.on.H{background:#c62429;border-color:#c62429}.dm-seg button.on.V,.dm-seg button.on.LV,.dm-seg button.on.DV{background:#7a4fa0;border-color:#7a4fa0}.dm-seg button.on.SK{background:#4f6b7d;border-color:#4f6b7d}
   .dm-seg2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dm-seg2 button{border:1px solid #dfe3d9;background:#fff;border-radius:10px;padding:10px 12px;text-align:left;display:flex;flex-direction:column;gap:3px;cursor:pointer}.dm-seg2 b{font-size:13px;color:#232621}.dm-seg2 small{font-size:11px;color:#8a9181;line-height:1.5}.dm-seg2 button.on{border-color:#c62429;box-shadow:0 0 0 1px #c62429;background:#fffafa}
   .dm-dsel{display:flex;gap:4px}.dm-dsel button{flex:1;max-width:44px;height:34px;border:1px solid #dfe3d9;background:#fff;border-radius:7px;font-size:12px;color:#8a9181;cursor:pointer}.dm-dsel button.on{background:#2d3726;border-color:#2d3726;color:#fff;font-weight:600}
   .dm-note2{font-style:normal;font-size:11px;color:#8a9181;line-height:1.5}
@@ -1059,10 +1063,10 @@
   .sl b{font-weight:600;overflow:hidden;text-overflow:ellipsis;min-width:0}
   .sl select{margin-left:auto;border:1px solid transparent;min-width:0;-webkit-appearance:none;appearance:none;border-radius:5px;font-size:11px;font-weight:600;padding:3px 16px 3px 6px;cursor:pointer;color:#2f372a;flex:none;max-width:92px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6'%3E%3Cpath d='M1 1l3.5 3.5L8 1' fill='none' stroke='%23777' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 5px center}
   .sl select:hover{border-color:#c9cdc2}
-  .sl.F select{color:#2b7a3a;background-color:#eef7ef}.sl.L select,.sl.LW select{color:#8a5a00;background-color:#ffefcc}.sl.D select,.sl.DW select{color:#284f99;background-color:#e1eafb}
-  .sl.O select,.sl.H select{color:#fff;background-color:#c62429}.sl.V select{color:#fff;background-color:#7a4fa0}.sl.N select{color:#b5bbad;background-color:transparent;font-weight:400}
-  .sl.O,.sl.V{background:#fdecec;color:#a3262c}.sl.O b,.sl.V b{text-decoration:line-through;font-weight:500}.sl.H{background:#fff3e6}.sl.N{background:none;color:#b5bbad}.sl.N:before{background:#e3e5de}
-  .sl .ro{margin-left:auto;font-size:11px;font-weight:600;color:#4a5244;padding-right:4px}.sl.O .ro,.sl.H .ro{color:#c62429}.sl.V .ro{color:#7a4fa0}.sl.N .ro{color:#c4c8bd;font-weight:400}
+  .sl.F select{color:#2b7a3a;background-color:#eef7ef}.sl.L select,.sl.LW select,.sl.LV select{color:#8a5a00;background-color:#ffefcc}.sl.D select,.sl.DW select,.sl.DV select{color:#284f99;background-color:#e1eafb}
+  .sl.O select,.sl.H select{color:#fff;background-color:#c62429}.sl.V select{color:#fff;background-color:#7a4fa0}.sl.N select{color:#b5bbad;background-color:transparent;font-weight:400}.sl.SK select{color:#fff;background-color:#4f6b7d}.sl.LV select,.sl.DV select{box-shadow:inset 0 0 0 1px #7a4fa0}
+  .sl.O,.sl.V{background:#fdecec;color:#a3262c}.sl.O b,.sl.V b{text-decoration:line-through;font-weight:500}.sl.H{background:#fff3e6}.sl.SK{background:#eaf0f4;color:#3c5566}.sl.SK b{text-decoration:line-through;font-weight:500}.sl.N{background:none;color:#b5bbad}.sl.N:before{background:#e3e5de}
+  .sl .ro{margin-left:auto;font-size:11px;font-weight:600;color:#4a5244;padding-right:4px}.sl.O .ro,.sl.H .ro{color:#c62429}.sl.V .ro,.sl.LV .ro,.sl.DV .ro{color:#7a4fa0}.sl.SK .ro{color:#4f6b7d}.sl.N .ro{color:#c4c8bd;font-weight:400}
   .sl.dim{opacity:.22}.sl.hl{box-shadow:0 0 0 2px var(--pc)}
   .dm-mon{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.dm-mon .h{font-size:11px;text-align:center;color:#6b7364;font-weight:600;padding:2px 0}.dm-mon .h.sat{color:#2a56a8}.dm-mon .h.sun{color:#c62429}
   .dm-mon2 .mh{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;font-size:11px;text-align:center;color:#6b7364;font-weight:600;padding:2px 0 6px}.dm-mon2 .mh .sat{color:#2a56a8}.dm-mon2 .mh .sun{color:#c62429}
