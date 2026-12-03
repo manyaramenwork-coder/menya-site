@@ -5,7 +5,8 @@
 const TG_SEGS = ['분식·김밥', '우동·소바', '덮밥', '초밥·일식', '텐동', '이자카야', '기타 일식'];
 const TG_BANDS = ['20평 이하', '20평 초과', '미확인'];
 state.tg = { lv: { sido: '충청북도', city: '청주시', hub: '' }, seg: '', band: '', check: '', sort: 'comp', exChain: true, exOwn: false,
-  d: null, regs: null, regsAt: 0, meta: null, addHub: false, moveHub: null };
+  d: null, regs: null, regsAt: 0, meta: null, addHub: false, moveHub: null, grade: '' };
+try { state.tg.grade = localStorage.getItem('crm-tg-grade') || ''; } catch (e) {}
 try { const s = JSON.parse(localStorage.getItem('crm-tg-lv') || 'null'); if (s && typeof s === 'object') state.tg.lv = { sido: s.sido || '', city: s.city || '', hub: s.hub || '' }; } catch (e) {}
 const TG_COL = { '분식·김밥': '#f08c00', '우동·소바': '#2a78d6', '덮밥': '#7a4fc9', '초밥·일식': '#1f9e89', '텐동': '#c9a100', '이자카야': '#8b5a2b', '기타 일식': '#8a8e86' };
 const TG_HUBC = { '대학가': '#7a4fc9', '오피스': '#2a78d6', '번화가': '#c62429', '역세권': '#1f9e89' };
@@ -30,6 +31,10 @@ document.head.insertAdjacentHTML('beforeend', `<style id="tg-css">
 .tg-rg .bar{grid-column:1/-1;height:5px;border-radius:9px;background:#f0eff7;overflow:hidden}.tg-rg .bar i{display:block;height:100%;background:var(--grad,#6b4df5);border-radius:9px}
 .tg-rg small{grid-column:1/-1;color:var(--sub,#888);font-size:12px}
 .tg-rg .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.tg-gb{display:inline-block;min-width:18px;margin-left:6px;padding:0 6px;border-radius:6px;font-size:11.5px;font-weight:800;line-height:18px;text-align:center;vertical-align:1px;color:#fff;background:#9a9caf}
+.tg-gb.A{background:#2f6f4e}.tg-gb.B{background:#c08a1e}.tg-gb.C{background:#9a9caf}
+.tg-gf{display:flex;gap:6px;margin-top:8px}.tg-gf button{font-size:12.5px;padding:3px 10px;border:1px solid #d3d5dd;border-radius:999px;background:#fff;color:#555;cursor:pointer}
+.tg-gf button.on{background:var(--brand,#6b4df5);border-color:var(--brand,#6b4df5);color:#fff}
 .tg-all{display:block;width:calc(100% - 20px);margin:8px 10px 4px;text-align:center}
 .tg-flt{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line,#eee)}
 .tg-flt select{width:100%;min-width:0;font-size:13px;height:36px}
@@ -138,7 +143,7 @@ $('tg-crumb').addEventListener('click', e => { const b = e.target.closest('butto
 /* ---------- 오른쪽 목록 ---------- */
 function tgRegList(items, sub){
   const max = Math.max(1, ...items.map(x => x[1]));
-  return items.map(([k, n, extra]) => `<button type="button" class="tg-rg" data-k="${esc(k)}"><b>${extra && extra.dot ? `<i class="dot" style="background:${extra.dot}"></i>` : ''}${esc(extra && extra.label || k)}</b><em>${nf(n)}곳</em>
+  return items.map(([k, n, extra]) => `<button type="button" class="tg-rg" data-k="${esc(k)}"><b>${extra && extra.dot ? `<i class="dot" style="background:${extra.dot}"></i>` : ''}${esc(extra && extra.label || k)}${extra && extra.grade ? `<span class="tg-gb ${esc(extra.grade)}">${esc(extra.grade)}</span>` : ''}</b><em>${nf(n)}곳</em>
     <span class="bar"><i style="width:${Math.max(2, n / max * 100)}%"></i></span>${extra && extra.sub ? `<small>${esc(extra.sub)}</small>` : (sub ? `<small>${esc(sub)}</small>` : '')}</button>`).join('');
 }
 function renderTarget(){
@@ -158,10 +163,13 @@ function renderTarget(){
     P.innerHTML = `<div class="tg-ph"><h3>${esc(lv.sido)}<small>${nf(all)}곳</small></h3><p>시·군을 누르면 그 안의 상권(대학가·역세권·번화가)이 나와요.</p></div>
       <div class="tg-pb" data-lv="city">${items.length ? tgRegList(items) : '<p class="muted" style="padding:16px">이 지역은 아직 타겟 매장이 없어요.</p>'}</div>`;
   } else if (level === 'city') {
-    const hubs = (d.hubs || []).slice().sort((a, b) => b.n - a.n);
+    const hubs = tgHubs(d).slice().sort((a, b) => tgGradeRank(a) - tgGradeRank(b) || b.n - a.n), allN = (d.hubs || []).length;
+    const gf = [['', '전체'], ['A', 'A만'], ['AB', 'A·B']].map(([v, t]) => `<button type="button" data-grade="${v}" class="${state.tg.grade === v ? 'on' : ''}">${t}</button>`).join('');
     $('tg-count').textContent = nf(d.total || 0) + '곳';
-    P.innerHTML = `<div class="tg-ph"><h3>${esc(lv.city)}<small>${nf(d.total || 0)}곳</small></h3><p>상권을 누르면 그 반경 안 매장이 나와요. 숫자는 상권 반경 안 타겟 수예요.</p></div>
-      <div class="tg-pb" data-lv="hub">${hubs.length ? tgRegList(hubs.map(h => [String(h.id), h.n, { label: h.name + (tgGuess(h) ? ' ⚠' : ''), dot: TG_HUBC[h.kind] || '#555', sub: `${h.kind || ''} · 반경 ${nf(h.radius_m)}m${tgGuess(h) ? ' · 위치 확인 필요' : ''}` }]))
+    P.innerHTML = `<div class="tg-ph"><h3>${esc(lv.city)}<small>${nf(d.total || 0)}곳</small></h3><p>상권을 누르면 그 반경 안 매장이 나와요. 숫자는 상권 반경 안 타겟 수예요. 등급 A가 그 유형이 확실한 곳이에요.</p>
+      <div class="tg-gf" aria-label="상권 등급">${gf}</div></div>
+      <div class="tg-pb" data-lv="hub">${hubs.length ? tgRegList(hubs.map(h => [String(h.id), h.n, { label: h.name + (tgGuess(h) ? ' ⚠' : ''), dot: TG_HUBC[h.kind] || '#555', grade: h.grade || '', sub: `${h.kind || ''}${h.grade ? ' ' + h.grade + '등급' : ' · 등급 미판정'} · 반경 ${nf(h.radius_m)}m${tgGuess(h) ? ' · 위치 확인 필요' : ''}` }]))
+        : allN ? '<p class="muted" style="padding:16px">이 등급에 해당하는 상권 기준점이 없어요. 위에서 ‘전체’를 눌러 보세요.</p>'
         : '<p class="muted" style="padding:16px">이 지역에 표시할 상권 기준점이 없어요. 지도에서 ‘＋ 상권 기준점 추가’로 만들 수 있어요.</p>'}
       <button type="button" class="btn tg-all" data-all="1">상권 구분 없이 ${esc(lv.city)} 전체 ${nf(d.total || 0)}곳 보기</button></div>`;
   } else tgStores(P, d);
@@ -198,6 +206,8 @@ const tgCard = r => `<div class="tgs${r.sis_check === '배달샵' || r.sis_check
 
 $('tg-panel').addEventListener('click', e => {
   const lv = state.tg.lv;
+  const gb = e.target.closest('[data-grade]');
+  if (gb) { state.tg.grade = gb.dataset.grade; try { localStorage.setItem('crm-tg-grade', state.tg.grade); } catch (x) {} renderTarget(); tgMap(); return; }
   const rg = e.target.closest('.tg-rg');
   if (rg) { const k = rg.dataset.k, at = rg.closest('.tg-pb').dataset.lv;
     if (at === 'sido') tgGo(k); else if (at === 'city') tgGo(lv.sido, k); else if (at === 'hub') tgGo(lv.sido, lv.city, k); return; }
@@ -316,13 +326,13 @@ async function tgMap(){
   /* 시·군 / 상권: 경계선 + 상권 원 + 매장 핀 */
   const P = (la, ln) => new naver.maps.LatLng(la, ln), feats = cities.get(lv.city) || [];
   feats.forEach(f => f.polys.forEach(p => TM.objs.push(new naver.maps.Polygon({ map: TM.map, paths: p.map(r => r.map(([x, y]) => P(y, x))), fillColor: '#6b4df5', fillOpacity: .03, strokeColor: '#6b4df5', strokeOpacity: .6, strokeWeight: 2, clickable: false }))));
-  const d = state.tg.d || {}, rows = (d.rows || []).filter(r => r.lat), comps = d.comps || [], hubs = d.hubs || [];
+  const d = state.tg.d || {}, rows = (d.rows || []).filter(r => r.lat), comps = d.comps || [], hubs = tgHubs(d);
   hubs.forEach(h => {
     const c = TG_HUBC[h.kind] || '#555', on = String(lv.hub) === String(h.id);
     TM.objs.push(new naver.maps.Circle({ map: TM.map, center: P(h.lat, h.lng), radius: h.radius_m, strokeColor: c, strokeOpacity: .9, strokeWeight: on ? 3 : 2, strokeStyle: 'shortdash', fillColor: c, fillOpacity: on ? .1 : .05, clickable: false }));
-    const m = new naver.maps.Marker({ map: TM.map, position: P(h.lat, h.lng), zIndex: 300, icon: { content: `<span class="tgh${on ? ' on' : ''}" style="border-color:${c};color:${c};${on ? 'background:' + c : ''}">${esc(h.name)} ${nf(h.n)}</span>`, anchor: new naver.maps.Point(0, 0) } });
+    const m = new naver.maps.Marker({ map: TM.map, position: P(h.lat, h.lng), zIndex: 300, icon: { content: `<span class="tgh${on ? ' on' : ''}" style="border-color:${c};color:${c};${on ? 'background:' + c : ''}">${esc(h.name)}${h.grade ? ' ' + esc(h.grade) : ''} ${nf(h.n)}</span>`, anchor: new naver.maps.Point(0, 0) } });
     naver.maps.Event.addListener(m, 'click', () => {
-      TM.iw.setContent(`<div class="tg-iw"><b>${esc(h.name)}</b><br>${esc(h.kind || '')} 기준점 · 반경 ${nf(h.radius_m)}m · 타겟 ${nf(h.n)}곳<br>${tgGuess(h) ? '<span style="color:#a8431a">⚠ 위치 추정치: 확인 필요</span>' : '<span style="color:#2f6f4e">✓ 위치 확인됨</span>'}<div class="a"><button data-a="hub" data-id="${h.id}">${on ? '시·군으로 돌아가기' : '이 상권 매장 보기'}</button><button data-a="hmove" data-id="${h.id}">위치 옮기기</button><button data-a="hoff" data-id="${h.id}">숨기기</button></div></div>`);
+      TM.iw.setContent(`<div class="tg-iw"><b>${esc(h.name)}</b><br>${esc(h.kind || '')} 기준점${h.grade ? ` <span class="tg-gb ${esc(h.grade)}">${esc(h.grade)}</span>` : ''} · 반경 ${nf(h.radius_m)}m · 타겟 ${nf(h.n)}곳<br>${h.grade_note ? `<span style="color:#666;font-size:12px">등급 근거: ${esc(h.grade_note)}</span><br>` : ''}${tgGuess(h) ? '<span style="color:#a8431a">⚠ 위치 추정치: 확인 필요</span>' : '<span style="color:#2f6f4e">✓ 위치 확인됨</span>'}<div class="a"><button data-a="hub" data-id="${h.id}">${on ? '시·군으로 돌아가기' : '이 상권 매장 보기'}</button><button data-a="hmove" data-id="${h.id}">위치 옮기기</button><button data-a="hoff" data-id="${h.id}">숨기기</button></div></div>`);
       TM.iw.open(TM.map, m);
     });
     TM.objs.push(m);
@@ -401,6 +411,12 @@ async function tgAddHub(lat, lng){
 }
 /* 대표님 보고용: 자료 출처·선정 기준·상권 기준·한계 (숫자는 지금 고른 지역 기준) */
 const tgGuess = h => /추정|확인 필요/.test(h.note || '');
+/* 상권 등급(A·B·C, lead_hubs.grade) 필터: '' 전체 · 'A' A만 · 'AB' A·B. 지금 고른 상권은 항상 보임 */
+const tgGradeRank = h => ({ A: 0, B: 1, C: 2 })[h.grade] ?? 3;
+function tgHubs(d){
+  const g = state.tg.grade, lv = state.tg.lv;
+  return (d.hubs || []).filter(h => !g || String(h.id) === String(lv.hub) || (h.grade && g.includes(h.grade)));
+}
 const tgDay = v => v ? String(v).slice(0, 10) : '-';
 function tgBasis(d){
   const m = d.meta || state.tg.meta || {}, b = d.bands || {}, all = Object.values(b).reduce((a, n) => a + n, 0), known = all - (b['미확인'] || 0);
@@ -423,6 +439,11 @@ function tgBasis(d){
       <br>· <b>번화가</b>(반경 400m): 시군구마다 반경 300m 안 음식점이 가장 많이 몰린 지점 최대 3곳.
       <br>· <b>오피스</b>와 직원이 추가한 기준점: 직원이 지도에서 지정한 위치.
       <br>시·군마다 타겟이 3곳 이상인 기준점만, 많은 순으로 최대 25개까지 보여요.</li>
+    <li><b>상권 등급</b>: 유형(대학가·오피스·번화가)은 그대로 두고, 그 유형이 얼마나 확실한지 A·B·C로 나눴어요. 통계청 SGIS 집계구 자료(반경 500m·1km 안 거주 인구·종사자·20대·1인 가구)를 같은 시군구 평균과 비교해요.
+      <br>· <b>대학가</b>: 20대 비중이 시군구보다 6%p 이상 높고, 1인 가구 비중이 10%p 이상 높으면 A. 하나만 맞으면 B, 둘 다 아니면 C(주변에 사는 학생이 거의 없음).
+      <br>· <b>번화가</b>: 반경 500m 1인 가구 비중이 시군구 이상이면 A(20대·외부 손님 많은 도심형), 아니면 B(주민 위주 동네형).
+      <br>· <b>오피스</b>: 반경 500m 종사자 수가 거주 인구 이상이면서 시군구 비율의 1.5배 이상이면 A, 1km에서 시군구의 1.2배 이상이면 B, 아니면 C.
+      <br>· 이 기준은 2026년 12월 오픈업(카드 매출 기반) 소비자 자료 약 35곳과 맞춰 봤어요(대학가 7곳 중 6곳, 번화가 7곳 중 6곳 일치). 오픈업 매출 숫자는 저장하지 않았어요. 지도에서 기준점 이름표를 누르면 등급 근거가 나와요.</li>
     ${!has ? '' : guess.length ? `<li class="warn">⚠ 표시된 기준점 ${guess.length}곳(${guess.slice(0, 8).map(h => esc(h.name)).join(', ')}${guess.length > 8 ? ' 등' : ''})은 자동으로 만들었거나 처음에 넣은 <b>추정 위치</b>예요. 지도에서 이름표를 누르고 '위치 옮기기'로 실제 위치(정문 등)를 찍어 주면 '확인됨'으로 바뀌어요.</li>` : '<li>기준점 위치는 모두 지도에서 확인한 위치예요.</li>'}
     <li><b>경쟁점 500m</b>: 매장마다 반경 500m 안 라멘·돈카츠 전문점 수예요. 매일 새벽 다시 계산해요 (마지막 ${tgDay(m.comp_at)}).</li></ul>
   <h4>4. 알아 둘 한계</h4><ul>
