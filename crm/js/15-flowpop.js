@@ -1,7 +1,7 @@
 /* ---------- 상권분석: 유동인구 (나이스비즈맵 캡처 → 우리 양식) — 본사 내부 참고용 ----------
    나이스비즈맵 유동인구 화면을 캡처해 붙여 넣으면(Ctrl+V) 자동 읽기(flowpop-read, Gemini) 또는 직접 입력으로 숫자를 채우고,
    저장하면 위치별로 DB(area_flowpop)에 남음. 화면에만 보이고 인쇄·PDF(점주용 리포트)에는 나오지 않음.
-   숫자 읽기용 캡처는 저장하지 않음. 지도 그림(원본·바탕을 연하게 정리한 버전)만 area_flowpop_map에 저장 — [내부 보고서 인쇄]로 따로 뽑음 */
+   숫자 읽기용 캡처는 저장하지 않음. 지도 그림(원본 캡처)만 area_flowpop_map에 저장 — 화면에서 확대·축소·끌어 옮기기 — [내부 보고서 인쇄]로 따로 뽑음 */
 const FP = { rec: null, imgs: [], edit: false, busy: false, key: '', map: { orig: null, styled: null, use: 'orig', dirty: {}, busy: false } };
 const FP_DOW = ['월', '화', '수', '목', '금', '토', '일'];
 const FP_TOD = [['아침', '06-09', 3], ['오전', '09-12', 3], ['점심', '12-15', 3], ['오후', '15-18', 3], ['저녁', '18-21', 3], ['밤', '21-24', 3], ['새벽', '24-06', 6]];
@@ -33,6 +33,11 @@ document.head.insertAdjacentHTML('beforeend', `<style id="fp-css">
 .fp-mapprev{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}.fp-mapprev figure{margin:0;flex:1;min-width:220px;max-width:520px}.fp-mapprev img{width:100%;border-radius:8px;border:1px solid #ddd;display:block}
 .fp-mapprev figcaption{font-size:12px;color:#6b6f80;margin-top:4px}.fp-mapprev label{cursor:pointer}
 .fp-map{margin:12px 0}.fp-map img{width:100%;max-width:900px;border-radius:10px;border:1px solid #e3e3ea;display:block}.fp-map p{font-size:11.5px;color:#8a8e86;margin:4px 0 0}
+.fp-zoom{position:relative;overflow:hidden;max-width:900px;border-radius:10px;border:1px solid #e3e3ea;cursor:grab;touch-action:none;background:#f6f6f8}
+.fp-zoom.drag{cursor:grabbing}.fp-zoom img{display:block;width:100%;transform-origin:0 0;user-select:none;-webkit-user-drag:none;pointer-events:none;border:0;border-radius:0}
+.fp-ztools{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px;z-index:2}
+.fp-ztools button{width:32px;height:32px;border-radius:8px;border:1px solid #d6d8e0;background:#fff;font-size:18px;line-height:1;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.fp-ztools button[data-z=reset]{font-size:16px}
 .fp-phd{display:none}
 @media print{#fp{display:none!important}}
 </style>`);
@@ -52,8 +57,8 @@ document.head.insertAdjacentHTML('beforeend', `<style id="fp-css">
       <div class="fp-thumbs" id="fp-thumbs"></div>
       <div class="fp-mapdrop" id="fp-mapdrop" tabindex="0">🗺 <b>지도 그림 넣기</b> — 나이스 지도를 <b>Win+Shift+S</b>로 잘라 캡처한 뒤, 여기를 한 번 누르고 <b>Ctrl+V</b> (저장돼요)</div>
       <div class="fp-mapprev" id="fp-mapprev"></div>
-      <div class="fp-row" id="fp-mapacts" hidden><button type="button" class="btn" id="fp-mapstyle">지도 정리하기</button><button type="button" class="btn" id="fp-mapdel">지도 빼기</button>
-        <span class="muted" style="font-size:12px">정리하기 = 바탕 지도만 연한 회색으로, 유동인구 점·분석 원은 원본 그대로(무료·즉시). 보고서에 쓸 그림을 고르세요.</span></div>
+      <div class="fp-row" id="fp-mapacts" hidden><button type="button" class="btn" id="fp-mapdel">지도 빼기</button>
+        <span class="muted" style="font-size:12px">새 지도를 넣으려면 주황 칸을 누르고 다시 Ctrl+V 하세요(바뀜 그림으로 교체돼요).</span></div>
       <div class="fp-row"><button type="button" class="btn pri" id="fp-read" disabled>캡처에서 자동 읽기</button><span class="muted" style="font-size:12px">읽은 숫자가 아래 칸에 채워져요. 맞는지 확인하고 저장하세요.</span></div>
       <div class="fp-row"><label>기준 연월 <input id="fp-ym" placeholder="2026-10" size="8"></label><label>일평균 유동인구(명) <input id="fp-daily" type="number" min="0" style="width:110px"></label></div>
       <div class="fp-grid" id="fp-grid"></div>
@@ -174,45 +179,33 @@ function fpRender(){
     ${d.memo ? `<p class="muted" style="font-size:12px;margin:10px 0 0">메모: ${esc(d.memo)}</p>` : ''}
     ${d.area ? `<p class="muted" style="font-size:12px;margin:4px 0 0">나이스 분석지역: ${esc(d.area)}</p>` : ''}`;
 }
-/* ---------- 지도 그림 (원본 캡처 + 바탕을 연하게 정리한 버전) ----------
-   정리는 AI 없이 화면에서 픽셀로 처리: 노랑~빨강 유동인구 점과 진한 원·선은 그대로, 나머지 바탕은 연한 회색 → 점 위치가 바뀑 일이 없음 */
-function fpMapClean(x){
-  return new Promise((ok, no) => {
-    const img = new Image();
-    img.onload = () => {
-      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
-      const g = c.getContext('2d'); g.drawImage(img, 0, 0);
-      const id = g.getImageData(0, 0, c.width, c.height), a = id.data;
-      for (let i = 0; i < a.length; i += 4) {
-        const r = a[i], gg = a[i + 1], b = a[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
-        const sat = mx ? (mx - mn) / mx : 0, lum = 0.299 * r + 0.587 * gg + 0.114 * b;
-        const warm = sat > 0.32 && r >= 150 && r >= gg && gg >= b - 10;   // 노랑·주황·빨강 점
-        const ink = lum < 60;                                             // 분석 원·중심점 같은 진한 선
-        if (warm || ink) continue;
-        const v = Math.round(255 - (255 - lum) * 0.32);                   // 바탕: 연한 회색
-        a[i] = a[i + 1] = a[i + 2] = v;
-      }
-      g.putImageData(id, 0, 0);
-      const url = c.toDataURL('image/jpeg', 0.9);
-      ok({ mime: 'image/jpeg', b64: url.split(',')[1] });
-    };
-    img.onerror = () => no(new Error('지도 그림을 열지 못했어요'));
-    img.src = fpImgUrl(x);
-  });
-}
+/* ---------- 지도 그림 (원본 캡처) — 화면에서 확대·축소·끌어 옮기기 ---------- */
 const fpImgUrl = x => x ? `data:${x.mime};base64,${x.b64}` : '';
-function fpMapPick(){ const m = FP.map; return (m.use === 'styled' && m.styled) ? m.styled : (m.orig || m.styled); }
+function fpMapPick(){ return FP.map.orig || FP.map.styled; }
+const FPZ = { s: 1, x: 0, y: 0 };
 function fpMapView(){
   const x = fpMapPick(); if (!x) return '';
-  const isSt = x === FP.map.styled;
-  return `<div class="fp-map"><img src="${fpImgUrl(x)}" alt="유동인구 지도"><p>나이스비즈맵 유동인구 지도${isSt ? ' (바탕 지도만 연하게 정리 — 유동인구 점·분석 원은 원본 그대로)' : ' (원본 캡처)'}</p></div>`;
+  FPZ.s = 1; FPZ.x = 0; FPZ.y = 0;
+  return `<div class="fp-map"><div class="fp-zoom" id="fp-zoom"><img src="${fpImgUrl(x)}" alt="유동인구 지도">
+    <div class="fp-ztools"><button type="button" data-z="in" title="확대">＋</button><button type="button" data-z="out" title="축소">－</button><button type="button" data-z="reset" title="처음 크기로">↺</button></div></div>
+    <p>나이스비즈맵 유동인구 지도 (원본 캡처) · 마우스 휠·＋－로 확대·축소, 끌어서 옮기기</p></div>`;
+}
+/* 확대·축소: 그림 크기 안에서만 움직이게 막음 (1배~6배) */
+function fpZoomApply(){
+  const box = $('fp-zoom'); if (!box) return;
+  const w = box.clientWidth, h = box.clientHeight;
+  FPZ.s = Math.min(6, Math.max(1, FPZ.s));
+  FPZ.x = Math.min(0, Math.max(w - w * FPZ.s, FPZ.x)); FPZ.y = Math.min(0, Math.max(h - h * FPZ.s, FPZ.y));
+  box.querySelector('img').style.transform = `translate(${FPZ.x}px,${FPZ.y}px) scale(${FPZ.s})`;
+}
+function fpZoomAt(f, cx, cy){
+  const ns = Math.min(6, Math.max(1, FPZ.s * f)), k = ns / FPZ.s;
+  FPZ.x = cx - (cx - FPZ.x) * k; FPZ.y = cy - (cy - FPZ.y) * k; FPZ.s = ns; fpZoomApply();
 }
 function fpMapEd(){
-  const m = FP.map, fig = (k, nm) => m[k] ? `<figure><img src="${fpImgUrl(m[k])}" alt="${nm}"><figcaption><label><input type="radio" name="fp-use" value="${k}" ${fpMapPick() === m[k] ? 'checked' : ''}> 보고서에 ${nm} 쓰기</label></figcaption></figure>` : '';
-  $('fp-mapprev').innerHTML = fig('orig', '원본') + fig('styled', '정리한 버전');
-  $('fp-mapacts').hidden = !m.orig;
-  $('fp-mapstyle').disabled = m.busy || !m.orig;
-  $('fp-mapstyle').hidden = !!m.styled;
+  const m = FP.map, x = fpMapPick();
+  $('fp-mapprev').innerHTML = x ? `<figure><img src="${fpImgUrl(x)}" alt="지도 미리보기"><figcaption>저장될 지도 그림</figcaption></figure>` : '';
+  $('fp-mapacts').hidden = !x;
 }
 async function fpMapLoad(){
   FP.map = { orig: null, styled: null, use: (FP.rec && FP.rec.data && FP.rec.data.map_use) || 'orig', dirty: {}, busy: false };
@@ -228,7 +221,7 @@ async function fpMapLoad(){
 async function fpMapSet(file){
   try {
     const x = await fpShrink(file);
-    FP.map.orig = { mime: x.mime, b64: x.data }; FP.map.styled = null; FP.map.use = 'orig';
+    FP.map.orig = { mime: x.mime, b64: x.data }; FP.map.styled = null; FP.map.use = 'orig';   // 예전에 정리한 그림이 있으면 같이 지움
     FP.map.dirty = { orig: true, styled: true }; fpMapEd();
     toast('지도 그림을 넣었어요. [저장]을 누르면 함께 저장돼요');
   } catch (e) { toast(errMsg(e), true); }
@@ -289,15 +282,29 @@ const fpMapDrop = $('fp-mapdrop');
 fpMapDrop.addEventListener('dragover', e => { e.preventDefault(); fpMapDrop.classList.add('on'); });
 fpMapDrop.addEventListener('dragleave', () => fpMapDrop.classList.remove('on'));
 fpMapDrop.addEventListener('drop', e => { e.preventDefault(); fpMapDrop.classList.remove('on'); const f = [...e.dataTransfer.files].find(f => /^image\//.test(f.type)); if (f) fpMapSet(f); });
-$('fp-mapprev').addEventListener('change', e => { if (e.target.name === 'fp-use') { FP.map.use = e.target.value; } });
 $('fp-mapdel').addEventListener('click', () => { FP.map.orig = null; FP.map.styled = null; FP.map.use = 'orig'; FP.map.dirty = { orig: true, styled: true }; fpMapEd(); });
-$('fp-mapstyle').addEventListener('click', async () => {
-  const m = FP.map; if (!m.orig || m.busy) return;
-  m.busy = true; fpMapEd();
-  try { m.styled = await fpMapClean(m.orig); m.use = 'styled'; m.dirty.styled = true; toast('바탕 지도를 연하게 정리했어요. 보고서에 쓸 그림을 고른 뒤 저장하세요'); }
-  catch (e) { toast(errMsg(e), true); }
-  finally { m.busy = false; fpMapEd(); }
-});
+/* 지도 확대·축소·끌기 (보기 화면은 다시 그려지므로 fp-view에 한 번만 연결) */
+(() => {
+  const view = $('fp-view'); let drag = null;
+  view.addEventListener('click', e => {
+    const b = e.target.closest('.fp-ztools button'); if (!b) return;
+    const box = $('fp-zoom'), w = box.clientWidth / 2, h = box.clientHeight / 2;
+    if (b.dataset.z === 'reset') { FPZ.s = 1; FPZ.x = 0; FPZ.y = 0; fpZoomApply(); } else fpZoomAt(b.dataset.z === 'in' ? 1.5 : 1 / 1.5, w, h);
+  });
+  view.addEventListener('wheel', e => {
+    const box = e.target.closest('#fp-zoom'); if (!box) return;
+    e.preventDefault(); const r = box.getBoundingClientRect();
+    fpZoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+  view.addEventListener('dblclick', e => { const box = e.target.closest('#fp-zoom'); if (!box || e.target.closest('.fp-ztools')) return; const r = box.getBoundingClientRect(); fpZoomAt(2, e.clientX - r.left, e.clientY - r.top); });
+  view.addEventListener('pointerdown', e => {
+    const box = e.target.closest('#fp-zoom'); if (!box || e.target.closest('.fp-ztools') || FPZ.s <= 1) return;
+    drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: FPZ.x, y: FPZ.y }; box.setPointerCapture(e.pointerId); box.classList.add('drag');
+  });
+  view.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; FPZ.x = drag.x + e.clientX - drag.sx; FPZ.y = drag.y + e.clientY - drag.sy; fpZoomApply(); });
+  const end = e => { if (!drag || e.pointerId !== drag.id) return; drag = null; const box = $('fp-zoom'); if (box) box.classList.remove('drag'); };
+  view.addEventListener('pointerup', end); view.addEventListener('pointercancel', end);
+})();
 /* 내부 보고서: 유동인구 칸만 새 창에 옮겨 인쇄(PDF 저장) — 점주용 리포트와 섞이지 않게 따로 뽑음 */
 $('fp-print').addEventListener('click', () => {
   const w = window.open('', '_blank'); if (!w) { toast('팝업이 막혔어요. 주소창 오른쪽에서 팝업을 허용해 주세요', true); return; }
@@ -306,7 +313,7 @@ $('fp-print').addEventListener('click', () => {
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
     <style>${css}body{font-family:'Pretendard Variable',Pretendard,sans-serif;margin:24px;color:#222}.muted{color:#8a8e86}
     .fp-phd{display:block;border-bottom:2px solid #1a1d4a;padding:0 0 8px;margin:0 0 12px}.fp-phd h2{margin:0;font-size:20px}.fp-phd p{margin:4px 0 0;font-size:12px;color:#555}
-    .fp-charts{grid-template-columns:1fr 1fr}.fp-ch,.fp-map{break-inside:avoid}.fp-map img{max-width:100%}
+    .fp-charts{grid-template-columns:1fr 1fr}.fp-ch,.fp-map{break-inside:avoid}.fp-map img{max-width:100%;transform:none!important}.fp-ztools{display:none}.fp-map p{display:none}
     @page{size:A4;margin:12mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head>
     <body><div id="fp">${$('fp-phd').outerHTML}${$('fp-view').innerHTML}<p class="fp-src">${$('fp').querySelector('.fp-src').innerHTML}</p></div></body></html>`);
   w.document.close();
