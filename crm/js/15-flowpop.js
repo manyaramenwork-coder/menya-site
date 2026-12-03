@@ -1,0 +1,204 @@
+/* ---------- 상권분석: 유동인구 (나이스비즈맵 캡처 → 우리 양식) — 본사 내부 참고용 ----------
+   나이스비즈맵 유동인구 화면을 캡처해 붙여 넣으면(Ctrl+V) 자동 읽기(flowpop-read, Gemini) 또는 직접 입력으로 숫자를 채우고,
+   저장하면 위치별로 DB(area_flowpop)에 남음. 화면에만 보이고 인쇄·PDF(점주용 리포트)에는 나오지 않음.
+   캡처 이미지는 읽기에만 쓰고 저장하지 않음 */
+const FP = { rec: null, imgs: [], edit: false, busy: false, key: '' };
+const FP_DOW = ['월', '화', '수', '목', '금', '토', '일'];
+const FP_TOD = [['아침', '06-09', 3], ['오전', '09-12', 3], ['점심', '12-15', 3], ['오후', '15-18', 3], ['저녁', '18-21', 3], ['밤', '21-24', 3], ['새벽', '24-06', 6]];
+const FP_AGE = ['20대', '30대', '40대', '50대', '60대+'];
+document.head.insertAdjacentHTML('beforeend', `<style id="fp-css">
+#fp{margin-top:14px}#fp .fp-hd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}#fp .fp-hd h3{margin:0;font-size:16px}
+#fp .fp-hd small{font-weight:400;color:var(--sub,#8a8e86);font-size:12px;margin-left:6px}#fp .fp-hd .sp{flex:1}
+.fp-drop{border:2px dashed #c9c3f5;border-radius:12px;padding:18px;text-align:center;color:#6b6f80;font-size:13.5px;cursor:text;outline:none;background:#faf9ff}
+.fp-drop:focus,.fp-drop.on{border-color:#6b4df5;background:#f3f0ff}.fp-drop label{color:#6b4df5;text-decoration:underline;cursor:pointer}
+.fp-thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.fp-thumbs figure{position:relative;margin:0}.fp-thumbs img{height:110px;border-radius:8px;border:1px solid #ddd;display:block}
+.fp-thumbs button{position:absolute;top:4px;right:4px;border:0;border-radius:50%;width:22px;height:22px;background:rgba(0,0,0,.6);color:#fff;cursor:pointer;line-height:22px;padding:0}
+.fp-grid{display:grid;grid-template-columns:110px repeat(7,minmax(54px,1fr));gap:6px 6px;align-items:center;margin:10px 0;font-size:13px;overflow-x:auto}
+.fp-grid input{width:100%;min-width:0;padding:6px 6px;border:1px solid #d6d8e0;border-radius:6px;font:inherit;text-align:right}
+.fp-grid .h{color:#6b6f80;font-size:12px;text-align:center}.fp-grid .l{font-weight:600}
+.fp-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}.fp-row label{font-size:13px;color:#555}.fp-row input{padding:6px 8px;border:1px solid #d6d8e0;border-radius:6px;font:inherit}
+.fp-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}.fp-kpi{background:#f6f5fb;border-radius:10px;padding:10px 12px}
+.fp-kpi b{display:block;font-size:18px}.fp-kpi span{font-size:12px;color:#6b6f80}
+.fp-sum{font-size:14px;background:#fff7ed;border:1px solid #fde1c2;border-radius:10px;padding:10px 12px;margin:10px 0}
+.fp-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}.fp-ch h4{margin:6px 0 8px;font-size:14px}
+.fp-bars{display:flex;align-items:flex-end;gap:6px;height:130px;padding-top:16px}.fp-bars .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:#555}
+.fp-bars .b{width:100%;max-width:36px;border-radius:5px 5px 0 0;background:#b7aef7;position:relative}.fp-bars .b.hot{background:#e03131}.fp-bars .b.we{background:#8f84e8}
+.fp-bars .v{font-size:11px;margin-bottom:3px;white-space:nowrap}.fp-bars .x{margin-top:4px;text-align:center;line-height:1.25}
+.fp-age{display:grid;grid-template-columns:44px 1fr;gap:5px 8px;align-items:center;font-size:12px}.fp-age .t{display:flex;height:16px;border-radius:4px;overflow:hidden;background:#f1f1f4}
+.fp-age .m{background:#4c6ef5}.fp-age .f{background:#f06595}.fp-leg{font-size:11.5px;color:#6b6f80;margin-top:6px}.fp-leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 3px 0 8px}
+.fp-src{font-size:11.5px;color:var(--sub,#8a8e86);margin:10px 0 0}
+@media print{#fp{display:none!important}}
+</style>`);
+(() => {
+  const host = $('ar-report'); if (!host || $('fp')) return;
+  host.insertAdjacentHTML('beforeend', `<section class="box" id="fp" hidden>
+    <div class="fp-hd"><h3>유동인구<small>나이스비즈맵 · 본사 내부 참고용 · 인쇄 제외</small></h3><span class="sp"></span>
+      <span class="muted" id="fp-st" style="font-size:12px"></span><button type="button" class="btn" id="fp-toggle">캡처 넣기</button></div>
+    <div id="fp-view"></div>
+    <div id="fp-edit" hidden>
+      <div class="fp-drop" id="fp-drop" tabindex="0">여기를 한 번 누르고 <b>Ctrl+V</b>로 나이스비즈맵 캡처를 붙여 넣으세요 (최대 3장)<br>
+        <small>또는 <label>파일 선택<input type="file" id="fp-file" accept="image/*" multiple hidden></label> · 캡처는 읽기에만 쓰고 저장하지 않아요</small></div>
+      <div class="fp-thumbs" id="fp-thumbs"></div>
+      <div class="fp-row"><button type="button" class="btn pri" id="fp-read" disabled>캡처에서 자동 읽기</button><span class="muted" style="font-size:12px">읽은 숫자가 아래 칸에 채워져요. 맞는지 확인하고 저장하세요.</span></div>
+      <div class="fp-row"><label>기준 연월 <input id="fp-ym" placeholder="2026-10" size="8"></label><label>일평균 유동인구(명) <input id="fp-daily" type="number" min="0" style="width:110px"></label></div>
+      <div class="fp-grid" id="fp-grid"></div>
+      <div class="fp-row"><label style="flex:1">메모 <input id="fp-memo" style="width:100%" placeholder="예: 원 반경 기본값, 정문 앞 기준"></label></div>
+      <div class="fp-row"><button type="button" class="btn pri" id="fp-save">저장</button><button type="button" class="btn" id="fp-cancel">취소</button></div>
+    </div>
+    <p class="fp-src">출처: 나이스비즈맵 유동인구 분석(화면 캡처 값). 본사 내부 참고용으로, 점주용 리포트·인쇄에는 넣지 않아요.</p>
+  </section>`);
+  const cells = (cls, n) => Array.from({ length: n }, (_, i) => `<input data-k="${cls}" data-i="${i}" type="number" step="0.1" min="0">`).join('');
+  $('fp-grid').innerHTML =
+    `<span></span>${FP_DOW.map(d => `<span class="h">${d}</span>`).join('')}<span class="l">요일별 %</span>${cells('dow', 7)}` +
+    `<span></span>${FP_TOD.map(t => `<span class="h">${t[0]}<br>${t[1]}</span>`).join('')}<span class="l">시간대별 %</span>${cells('tod', 7)}` +
+    `<span></span>${FP_AGE.map(a => `<span class="h">${a}</span>`).join('')}<span></span><span></span><span class="l">남성 %</span>${cells('am', 5)}<span></span><span></span>` +
+    `<span class="l">여성 %</span>${cells('af', 5)}<span></span><span></span>`;
+})();
+
+const fpNum = v => v === '' || v == null || isNaN(+v) ? null : +v;
+const fpArr = (a, n) => Array.from({ length: n }, (_, i) => fpNum(a && a[i]));
+function fpFill(d){
+  d = d || {};
+  $('fp-ym').value = d.ym || ''; $('fp-daily').value = d.daily ?? ''; $('fp-memo').value = d.memo || '';
+  const set = (k, arr) => document.querySelectorAll(`#fp-grid input[data-k="${k}"]`).forEach(el => { const v = arr && arr[+el.dataset.i]; el.value = v == null ? '' : v; });
+  set('dow', d.dow); set('tod', d.tod); set('am', d.age && d.age.m); set('af', d.age && d.age.f);
+  FP.monthly = Array.isArray(d.monthly) ? d.monthly : (FP.rec && FP.rec.data.monthly) || [];
+  FP.area = d.area || '';
+}
+function fpForm(){
+  const get = k => [...document.querySelectorAll(`#fp-grid input[data-k="${k}"]`)].map(el => fpNum(el.value));
+  return { ym: $('fp-ym').value.trim(), daily: fpNum($('fp-daily').value), dow: get('dow'), tod: get('tod'), age: { m: get('am'), f: get('af') },
+    monthly: FP.monthly || [], area: FP.area || '', memo: $('fp-memo').value.trim() };
+}
+function fpBars(vals, labels, cls, fmt){
+  const mx = Math.max(...vals.map(v => v || 0)) || 1;
+  return `<div class="fp-bars">${vals.map((v, i) => `<div class="c"><span class="v">${v == null ? '-' : fmt(v, i)}</span><div class="b ${cls(i, v, mx)}" style="height:${v ? Math.max(4, v / mx * 100) : 0}%"></div><span class="x">${labels[i]}</span></div>`).join('')}</div>`;
+}
+function fpRender(){
+  const r = FP.rec, d = r && r.data;
+  $('fp-toggle').textContent = FP.edit ? '닫기' : (d ? '수정 · 캡처 다시 넣기' : '캡처 넣기');
+  $('fp-st').textContent = r ? `저장 ${String(r.updated_at || '').slice(0, 10)}${r.updated_by ? ' · ' + r.updated_by : ''}` : '';
+  if (!d) { $('fp-view').innerHTML = FP.edit ? '' : '<p class="muted" style="margin:10px 0 0">아직 이 위치의 유동인구가 없어요. 오른쪽 <b>[나이스비즈맵 유동인구 보기]</b>로 조회한 뒤 캡처를 넣어 주세요.</p>'; return; }
+  const tod = fpArr(d.tod, 7), dow = fpArr(d.dow, 7), ph = tod.map((v, i) => v == null ? null : v / FP_TOD[i][2]);
+  const peakI = ph.some(v => v != null) ? ph.indexOf(Math.max(...ph.filter(v => v != null))) : -1;
+  const wd = dow.slice(0, 5), we = dow.slice(5);
+  const avg = a => { const x = a.filter(v => v != null); return x.length ? x.reduce((s, v) => s + v, 0) / x.length : null; };
+  const wdA = avg(wd), weA = avg(we), ratio = wdA && weA ? weA / wdA : null;
+  const dowTxt = ratio == null ? '' : ratio >= 1.15 ? '주말형(주말 하루가 주중보다 ' + Math.round((ratio - 1) * 100) + '% 많음)' : ratio <= 0.87 ? '주중형(주중 하루가 주말보다 ' + Math.round((1 / ratio - 1) * 100) + '% 많음)' : '주중·주말 고른 편';
+  const am = fpArr(d.age && d.age.m, 5), af = fpArr(d.age && d.age.f, 5);
+  let topAge = null; am.forEach((v, i) => { const t = (v || 0) + (af[i] || 0); if (t && (!topAge || t > topAge.t)) topAge = { i, t }; });
+  const sum = [peakI >= 0 ? `시간당 가장 붐비는 때는 <b>${FP_TOD[peakI][0]}(${FP_TOD[peakI][1]}시)</b>` : '', dowTxt, topAge ? `<b>${FP_AGE[topAge.i]}</b> 비중이 가장 높아요(${topAge.t.toFixed(1)}%)` : ''].filter(Boolean).join(' · ');
+  const ageMx = Math.max(...am.map((v, i) => (v || 0) + (af[i] || 0))) || 1;
+  const mon = (d.monthly || []).filter(x => x && x.m && x.v != null);
+  $('fp-view').innerHTML = `
+    <div class="fp-kpis">
+      <div class="fp-kpi"><span>일평균 유동인구</span><b>${d.daily != null ? nf(d.daily) + '명' : '-'}</b></div>
+      <div class="fp-kpi"><span>기준</span><b>${esc(d.ym || '-')}</b></div>
+      <div class="fp-kpi"><span>가장 붐비는 시간(시간당)</span><b style="color:#e03131">${peakI >= 0 ? FP_TOD[peakI][0] + ' ' + FP_TOD[peakI][1] : '-'}</b></div>
+      <div class="fp-kpi"><span>요일 패턴</span><b style="font-size:15px">${ratio == null ? '-' : ratio >= 1.15 ? '주말형' : ratio <= 0.87 ? '주중형' : '고른 편'}</b></div>
+    </div>
+    ${sum ? `<div class="fp-sum">${sum}</div>` : ''}
+    <div class="fp-charts">
+      <div class="fp-ch"><h4>시간대별 <small class="muted">막대 = 시간당 비중 · 빨강 = 가장 붐빔 (새벽은 6시간이라 나눠서 비교)</small></h4>
+        ${fpBars(ph, FP_TOD.map(t => t[0] + '<br>' + t[1]), (i) => i === peakI ? 'hot' : '', (v, i) => tod[i].toFixed(1) + '%')}</div>
+      <div class="fp-ch"><h4>요일별 <small class="muted">진한 색 = 주말</small></h4>
+        ${fpBars(dow, FP_DOW, (i) => i >= 5 ? 'we' : '', v => v.toFixed(1) + '%')}</div>
+      <div class="fp-ch"><h4>연령·성별</h4>
+        <div class="fp-age">${FP_AGE.map((a, i) => `<span>${a}</span><div class="t" title="남 ${am[i] ?? '-'}% · 여 ${af[i] ?? '-'}%"><div class="m" style="width:${(am[i] || 0) / ageMx * 100}%"></div><div class="f" style="width:${(af[i] || 0) / ageMx * 100}%"></div></div>`).join('')}</div>
+        <div class="fp-leg"><i style="background:#4c6ef5"></i>남성<i style="background:#f06595"></i>여성</div></div>
+      ${mon.length ? `<div class="fp-ch"><h4>월별 추이</h4>${fpBars(mon.map(x => +x.v), mon.map(x => String(x.m).slice(2).replace('-', '.')), () => '', v => nf(v))}</div>` : ''}
+    </div>
+    ${d.memo ? `<p class="muted" style="font-size:12px;margin:10px 0 0">메모: ${esc(d.memo)}</p>` : ''}
+    ${d.area ? `<p class="muted" style="font-size:12px;margin:4px 0 0">나이스 분석지역: ${esc(d.area)}</p>` : ''}`;
+}
+async function fpLoad(){
+  const p = RP.place; $('fp').hidden = !p;
+  if (!p) return;
+  const key = (+p.lat).toFixed(4) + ':' + (+p.lng).toFixed(4);
+  if (key === FP.key) return;
+  FP.key = key; FP.rec = null; FP.edit = false; FP.imgs = []; $('fp-edit').hidden = true; fpThumbs(); fpRender();
+  try { const r = await rpc('area_flowpop_get', { p_lat: +p.lat, p_lng: +p.lng }); if (FP.key === key) { FP.rec = r; fpRender(); } }
+  catch (e) { $('fp-st').textContent = '불러오지 못했어요'; }
+}
+function fpOpen(on){
+  FP.edit = on; $('fp-edit').hidden = !on;
+  if (on) { fpFill(FP.rec && FP.rec.data); setTimeout(() => $('fp-drop').focus(), 0); }
+  else { FP.imgs = []; fpThumbs(); }
+  fpRender();
+}
+function fpThumbs(){
+  $('fp-thumbs').innerHTML = FP.imgs.map((x, i) => `<figure><img src="${x.url}" alt="캡처 ${i + 1}"><button type="button" data-i="${i}" aria-label="빼기">×</button></figure>`).join('');
+  $('fp-read').disabled = !FP.imgs.length || FP.busy;
+}
+/* 캡처를 가로 1600px 이하 JPEG로 줄여 보냄 (읽기 정확도는 유지, 전송량 줄이기) */
+function fpShrink(file){
+  return new Promise((ok, no) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => {
+      const s = Math.min(1, 1600 / img.width), c = document.createElement('canvas');
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      const url = c.toDataURL('image/jpeg', 0.88); URL.revokeObjectURL(u);
+      ok({ url, mime: 'image/jpeg', data: url.split(',')[1] });
+    };
+    img.onerror = () => { URL.revokeObjectURL(u); no(new Error('이미지를 열지 못했어요')); };
+    img.src = u;
+  });
+}
+async function fpAdd(files){
+  const imgs = [...files].filter(f => /^image\//.test(f.type));
+  if (!imgs.length) return false;
+  for (const f of imgs) {
+    if (FP.imgs.length >= 3) { toast('캡처는 3장까지 넣을 수 있어요', true); break; }
+    try { FP.imgs.push(await fpShrink(f)); } catch (e) { toast(errMsg(e), true); }
+  }
+  fpThumbs(); return true;
+}
+$('fp-toggle').addEventListener('click', () => fpOpen(!FP.edit));
+$('fp-cancel').addEventListener('click', () => fpOpen(false));
+$('fp-file').addEventListener('change', e => { fpAdd(e.target.files); e.target.value = ''; });
+$('fp-thumbs').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (!b) return; FP.imgs.splice(+b.dataset.i, 1); fpThumbs(); });
+const fpDrop = $('fp-drop');
+fpDrop.addEventListener('dragover', e => { e.preventDefault(); fpDrop.classList.add('on'); });
+fpDrop.addEventListener('dragleave', () => fpDrop.classList.remove('on'));
+fpDrop.addEventListener('drop', e => { e.preventDefault(); fpDrop.classList.remove('on'); fpAdd(e.dataTransfer.files); });
+document.addEventListener('paste', async e => {
+  if (!FP.edit || $('fp').hidden || $('ar-report').hidden) return;
+  const files = [...(e.clipboardData && e.clipboardData.items || [])].filter(i => i.kind === 'file' && /^image\//.test(i.type)).map(i => i.getAsFile()).filter(Boolean);
+  if (!files.length) return;
+  e.preventDefault(); await fpAdd(files); toast(`캡처 ${FP.imgs.length}장을 넣었어요. [캡처에서 자동 읽기]를 누르거나 숫자를 직접 입력하세요`);
+});
+$('fp-read').addEventListener('click', async () => {
+  if (!FP.imgs.length || FP.busy) return;
+  FP.busy = true; $('fp-read').textContent = '읽는 중…'; fpThumbs();
+  try {
+    const { data, error } = await SB.functions.invoke('flowpop-read', { body: { images: FP.imgs.map(x => ({ mime: x.mime, data: x.data })) } });
+    if (error) throw error;
+    if (!data || !data.ok) throw new Error((data && data.error) || '자동 읽기 실패');
+    const cur = fpForm(), d = data.data || {}, pick = (a, b) => a != null && a !== '' ? a : b;
+    const mergeArr = (n, nw, old) => fpArr(nw, n).map((v, i) => v != null ? v : old[i]);
+    fpFill({ ym: pick(d.ym, cur.ym), daily: pick(fpNum(d.daily), cur.daily), memo: cur.memo, area: pick(d.area, cur.area),
+      dow: mergeArr(7, d.dow, cur.dow), tod: mergeArr(7, d.tod, cur.tod),
+      age: { m: mergeArr(5, d.age && d.age.m, cur.age.m), f: mergeArr(5, d.age && d.age.f, cur.age.f) },
+      monthly: Array.isArray(d.monthly) && d.monthly.length ? d.monthly : cur.monthly });
+    toast('캡처에서 숫자를 읽었어요. 캡처와 비교해 맞는지 확인하고 저장하세요');
+  } catch (e) { toast(errMsg(e), true); }
+  finally { FP.busy = false; $('fp-read').textContent = '캡처에서 자동 읽기'; fpThumbs(); }
+});
+$('fp-save').addEventListener('click', async () => {
+  const p = RP.place; if (!p) return;
+  const d = fpForm();
+  if (d.daily == null && !d.tod.some(v => v != null) && !d.dow.some(v => v != null)) { toast('저장할 숫자가 없어요', true); return; }
+  if (d.ym && !/^\d{4}-\d{2}$/.test(d.ym)) { toast('기준 연월은 2026-10 형태로 넣어 주세요', true); return; }
+  const chk = (a, nm) => { const s = a.filter(v => v != null); const t = s.reduce((x, v) => x + v, 0); return s.length === a.length && (t < 95 || t > 105) ? `${nm} 합계가 ${t.toFixed(1)}%예요` : ''; };
+  const warn = [chk(d.dow, '요일별'), chk(d.tod, '시간대별')].filter(Boolean);
+  if (warn.length && !confirm(warn.join(', ') + '. 100%와 차이가 커요. 그래도 저장할까요?')) return;
+  try {
+    FP.rec = await rpc('area_flowpop_save', { p: { lat: +p.lat, lng: +p.lng, label: p.label || '', data: d } });
+    FP.key = (+p.lat).toFixed(4) + ':' + (+p.lng).toFixed(4);
+    toast('유동인구를 저장했어요'); fpOpen(false);
+  } catch (e) { toast(errMsg(e), true); }
+});
+const _fpRpPick = rpPick;
+rpPick = function(){ _fpRpPick(); fpLoad(); };
+fpLoad();
