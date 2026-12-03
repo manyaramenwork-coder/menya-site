@@ -26,6 +26,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="fp-css">
 .fp-bars .v{font-size:11px;margin-bottom:3px;white-space:nowrap}.fp-bars .x{margin-top:4px;text-align:center;line-height:1.25}
 .fp-age{display:grid;grid-template-columns:44px 1fr;gap:5px 8px;align-items:center;font-size:12px}.fp-age .t{display:flex;height:16px;border-radius:4px;overflow:hidden;background:#f1f1f4}
 .fp-age .m{background:#4c6ef5}.fp-age .f{background:#f06595}.fp-leg{font-size:11.5px;color:#6b6f80;margin-top:6px}.fp-leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 3px 0 8px}
+.fp-bm{background:#f3f0ff;border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:13px;line-height:1.6}.fp-bmbtn{margin-top:6px;display:inline-flex;cursor:grab;border:2px dashed #6b4df5!important}
 .fp-src{font-size:11.5px;color:var(--sub,#8a8e86);margin:10px 0 0}
 @media print{#fp{display:none!important}}
 </style>`);
@@ -36,7 +37,10 @@ document.head.insertAdjacentHTML('beforeend', `<style id="fp-css">
       <span class="muted" id="fp-st" style="font-size:12px"></span><button type="button" class="btn" id="fp-toggle">캡처 넣기</button></div>
     <div id="fp-view"></div>
     <div id="fp-edit" hidden>
-      <div class="fp-drop" id="fp-drop" tabindex="0">여기를 한 번 누르고 <b>Ctrl+V</b>로 나이스비즈맵 상세보기 캡처를 붙여 넣으세요 (한 장이면 충분해요 · 표에서 잘린 칸은 그래프에서 읽어요)<br>
+      <div class="fp-bm"><b>정확한 숫자로 넣기 (추천)</b> — 아래 버튼을 브라우저 <b>북마크바로 끌어다 놓으세요</b>(처음 한 번만).
+        나이스비즈맵에서 상세보기를 연 뒤 그 북마크를 누르면 표의 숫자가 복사돼요. 여기로 돌아와 아래 점선 칸을 누르고 <b>Ctrl+V</b> 하면 끝이에요.
+        <a class="btn fp-bmbtn" id="fp-bmbtn" href="#" title="북마크바로 끌어다 놓으세요">📋 나이스 표 복사</a></div>
+      <div class="fp-drop" id="fp-drop" tabindex="0">여기를 한 번 누르고 <b>Ctrl+V</b> — 나이스 표 복사 결과 또는 상세보기 캡처를 붙여 넣으세요<br>
         <small>또는 <label>파일 선택<input type="file" id="fp-file" accept="image/*" multiple hidden></label> · 캡처는 읽기에만 쓰고 저장하지 않아요</small></div>
       <div class="fp-thumbs" id="fp-thumbs"></div>
       <div class="fp-row"><button type="button" class="btn pri" id="fp-read" disabled>캡처에서 자동 읽기</button><span class="muted" style="font-size:12px">읽은 숫자가 아래 칸에 채워져요. 맞는지 확인하고 저장하세요.</span></div>
@@ -55,6 +59,49 @@ document.head.insertAdjacentHTML('beforeend', `<style id="fp-css">
     `<span class="l">여성 %</span>${cells('af', 5)}<span></span><span></span>`;
 })();
 
+/* ---------- 나이스 표 복사 버튼(북마클릿): 나이스 화면에서 누르면 상세보기 표의 숫자를 그대로 복사 ----------
+   표가 가로로 잘려 보여도 화면 안에는 모든 칸이 들어 있어서, 캡처·자동 읽기 없이 정확한 값을 가져옴.
+   사람이 직접 조회한 화면에서 직접 누르는 복사 도구(자동 수집 아님) — 본사 내부 참고용 */
+function fpNiceBM(){
+  const q = (s, r) => [...(r || document).querySelectorAll(s)], tx = e => e.innerText.replace(/\s+/g, ' ').trim();
+  let T = q('table').map(t => [...t.rows].map(r => [...r.cells].map(tx)));
+  if (!T.length) T = q('[role=table]').map(t => q('[role=row]', t).map(r => q('[role=cell],[role=columnheader],[role=rowheader]', r).map(tx)));
+  T = T.filter(t => t.length > 1);
+  if (!T.length) { alert('표를 찾지 못했어요. 나이스비즈맵에서 [분석지점 선택하기]로 상세보기를 연 뒤 눌러 주세요.'); return; }
+  const leaf = q('body *').filter(e => !e.children.length).map(e => e.textContent.trim());
+  const area = (leaf.find(s => /주변$/.test(s)) || '').replace(/\s*주변$/, ''), ym = leaf.find(s => /\d{2}년\s*\d{1,2}월\s*기준/.test(s)) || '';
+  const out = 'NICEFP1' + JSON.stringify({ area, ym, t: T });
+  const a = document.createElement('textarea'); a.value = out; document.body.appendChild(a); a.select();
+  const ok = document.execCommand('copy'); a.remove();
+  if (navigator.clipboard) navigator.clipboard.writeText(out).catch(() => {});
+  alert(ok ? '표 ' + T.length + '개의 숫자를 복사했어요. CRM 유동인구 칸에서 Ctrl+V 하세요.' : '복사하지 못했어요. 다시 눌러 주세요.');
+}
+const FP_BM = 'javascript:(' + encodeURIComponent(fpNiceBM.toString()) + ')()';
+/* 복사해 온 표 → 우리 칸 { ym, area, dow, tod, age, monthly } (표에 없는 칸은 null) */
+function fpParseNice(o){
+  const n = s => { const v = parseFloat(String(s || '').replace(/[^\d.\-]/g, '')); return isNaN(v) ? null : v; };
+  const d = { area: o.area || '', ym: '', dow: Array(7).fill(null), tod: Array(7).fill(null), age: { m: Array(5).fill(null), f: Array(5).fill(null) }, monthly: [] };
+  const m = /(\d{2})년\s*(\d{1,2})월/.exec(o.ym || ''); if (m) d.ym = `20${m[1]}-${String(m[2]).padStart(2, '0')}`;
+  const AGEK = ['20', '30', '40', '50', '60'];
+  for (const t of o.t || []) {
+    const hd = t[0] || [], body = t.slice(1), row = body.find(r => /유동인구/.test(r[0] || '')) || body[0] || [];
+    const at = test => hd.findIndex(test);
+    if (hd.some(h => /^월$/.test(h)) || hd.some(h => /^토$/.test(h))) {
+      FP_DOW.forEach((w, i) => { const k = at(h => h === w); if (k >= 0) d.dow[i] = n(row[k]); });
+    } else if (hd.some(h => /\d{2}-\d{2}/.test(h))) {
+      FP_TOD.forEach(([, r], i) => { const k = at(h => h.includes(r)); if (k >= 0) d.tod[i] = n(row[k]); });
+    } else if (hd.some(h => /\d0대/.test(h))) {
+      const rm = body.find(r => /남/.test(r[0] || '')), rf = body.find(r => /여/.test(r[0] || ''));
+      AGEK.forEach((a, i) => { const k = at(h => h.startsWith(a)); if (k >= 0) { if (rm) d.age.m[i] = n(rm[k]); if (rf) d.age.f[i] = n(rf[k]); } });
+    } else if (hd.some(h => /\d{2}년\s*\d{1,2}월/.test(h))) {
+      hd.forEach((h, k) => { const mm = /(\d{2})년\s*(\d{1,2})월/.exec(h); if (mm && n(row[k]) != null) d.monthly.push({ m: `20${mm[1]}-${String(mm[2]).padStart(2, '0')}`, v: n(row[k]) }); });
+    }
+  }
+  return d;
+}
+
+$('fp-bmbtn').href = FP_BM;
+$('fp-bmbtn').addEventListener('click', e => { e.preventDefault(); toast('이 버튼은 북마크바로 끌어다 놓고, 나이스비즈맵 화면에서 누르는 버튼이에요', true); });
 const fpNum = v => v === '' || v == null || isNaN(+v) ? null : +v;
 const fpArr = (a, n) => Array.from({ length: n }, (_, i) => fpNum(a && a[i]));
 function fpFill(d){
@@ -164,6 +211,20 @@ fpDrop.addEventListener('dragleave', () => fpDrop.classList.remove('on'));
 fpDrop.addEventListener('drop', e => { e.preventDefault(); fpDrop.classList.remove('on'); fpAdd(e.dataTransfer.files); });
 document.addEventListener('paste', async e => {
   if (!FP.edit || $('fp').hidden || $('ar-report').hidden) return;
+  const txt = e.clipboardData && e.clipboardData.getData('text/plain') || '';
+  if (/^NICEFP1/.test(txt.trim())) {
+    e.preventDefault();
+    let o; try { o = JSON.parse(txt.trim().slice(7)); } catch (er) { toast('복사한 표를 읽지 못했어요. 나이스에서 다시 복사해 주세요', true); return; }
+    const d = fpParseNice(o), cur = fpForm();
+    fpFill({ ym: d.ym || cur.ym, daily: cur.daily, memo: cur.memo, area: d.area || cur.area,
+      dow: d.dow.map((v, i) => v ?? cur.dow[i]), tod: d.tod.map((v, i) => v ?? cur.tod[i]),
+      age: { m: d.age.m.map((v, i) => v ?? cur.age.m[i]), f: d.age.f.map((v, i) => v ?? cur.age.f[i]) },
+      monthly: d.monthly.length ? d.monthly : cur.monthly });
+    const miss = [...d.dow.map((v, i) => v == null ? '요일 ' + FP_DOW[i] : ''), ...d.tod.map((v, i) => v == null ? '시간 ' + FP_TOD[i][0] : ''),
+      ...d.age.m.map((v, i) => v == null ? '남 ' + FP_AGE[i] : ''), ...d.age.f.map((v, i) => v == null ? '여 ' + FP_AGE[i] : '')].filter(Boolean);
+    toast(miss.length ? `표 숫자를 넣었어요. 비어 있는 칸 ${miss.length}개(${miss.slice(0, 4).join(', ')}${miss.length > 4 ? ' 등' : ''})는 직접 넣어 주세요` : '나이스 표의 정확한 숫자를 모두 넣었어요. 확인하고 저장하세요');
+    return;
+  }
   const files = [...(e.clipboardData && e.clipboardData.items || [])].filter(i => i.kind === 'file' && /^image\//.test(i.type)).map(i => i.getAsFile()).filter(Boolean);
   if (!files.length) return;
   e.preventDefault(); await fpAdd(files); toast(`캡처 ${FP.imgs.length}장을 넣었어요. [캡처에서 자동 읽기]를 누르거나 숫자를 직접 입력하세요`);
