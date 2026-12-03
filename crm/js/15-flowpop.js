@@ -1,7 +1,7 @@
 /* ---------- 상권분석: 유동인구 (나이스비즈맵 캡처 → 우리 양식) — 본사 내부 참고용 ----------
    나이스비즈맵 유동인구 화면을 캡처해 붙여 넣으면(Ctrl+V) 자동 읽기(flowpop-read, Gemini) 또는 직접 입력으로 숫자를 채우고,
    저장하면 위치별로 DB(area_flowpop)에 남음. 화면에만 보이고 인쇄·PDF(점주용 리포트)에는 나오지 않음.
-   숫자 읽기용 캡처는 저장하지 않음. 지도 그림(원본·제미나이로 꾸민 버전)만 area_flowpop_map에 저장 — [내부 보고서 인쇄]로 따로 뽑음 */
+   숫자 읽기용 캡처는 저장하지 않음. 지도 그림(원본·바탕을 연하게 정리한 버전)만 area_flowpop_map에 저장 — [내부 보고서 인쇄]로 따로 뽑음 */
 const FP = { rec: null, imgs: [], edit: false, busy: false, key: '', map: { orig: null, styled: null, use: 'orig', dirty: {}, busy: false } };
 const FP_DOW = ['월', '화', '수', '목', '금', '토', '일'];
 const FP_TOD = [['아침', '06-09', 3], ['오전', '09-12', 3], ['점심', '12-15', 3], ['오후', '15-18', 3], ['저녁', '18-21', 3], ['밤', '21-24', 3], ['새벽', '24-06', 6]];
@@ -52,8 +52,8 @@ document.head.insertAdjacentHTML('beforeend', `<style id="fp-css">
       <div class="fp-thumbs" id="fp-thumbs"></div>
       <div class="fp-mapdrop" id="fp-mapdrop" tabindex="0">🗺 <b>지도 그림 넣기</b> — 나이스 지도를 <b>Win+Shift+S</b>로 잘라 캡처한 뒤, 여기를 한 번 누르고 <b>Ctrl+V</b> (저장돼요)</div>
       <div class="fp-mapprev" id="fp-mapprev"></div>
-      <div class="fp-row" id="fp-mapacts" hidden><button type="button" class="btn" id="fp-mapstyle">제미나이로 지도 꾸미기</button><button type="button" class="btn" id="fp-mapdel">지도 빼기</button>
-        <span class="muted" style="font-size:12px">꾸민 버전은 점 위치가 원본과 조금 다를 수 있어요. 원본과 비교하고 보고서에 쓸 그림을 고르세요.</span></div>
+      <div class="fp-row" id="fp-mapacts" hidden><button type="button" class="btn" id="fp-mapstyle">지도 정리하기</button><button type="button" class="btn" id="fp-mapdel">지도 빼기</button>
+        <span class="muted" style="font-size:12px">정리하기 = 바탕 지도만 연한 회색으로, 유동인구 점·분석 원은 원본 그대로(무료·즉시). 보고서에 쓸 그림을 고르세요.</span></div>
       <div class="fp-row"><button type="button" class="btn pri" id="fp-read" disabled>캡처에서 자동 읽기</button><span class="muted" style="font-size:12px">읽은 숫자가 아래 칸에 채워져요. 맞는지 확인하고 저장하세요.</span></div>
       <div class="fp-row"><label>기준 연월 <input id="fp-ym" placeholder="2026-10" size="8"></label><label>일평균 유동인구(명) <input id="fp-daily" type="number" min="0" style="width:110px"></label></div>
       <div class="fp-grid" id="fp-grid"></div>
@@ -174,20 +174,45 @@ function fpRender(){
     ${d.memo ? `<p class="muted" style="font-size:12px;margin:10px 0 0">메모: ${esc(d.memo)}</p>` : ''}
     ${d.area ? `<p class="muted" style="font-size:12px;margin:4px 0 0">나이스 분석지역: ${esc(d.area)}</p>` : ''}`;
 }
-/* ---------- 지도 그림 (원본 캡처 + 제미나이로 꾸민 버전) ---------- */
+/* ---------- 지도 그림 (원본 캡처 + 바탕을 연하게 정리한 버전) ----------
+   정리는 AI 없이 화면에서 픽셀로 처리: 노랑~빨강 유동인구 점과 진한 원·선은 그대로, 나머지 바탕은 연한 회색 → 점 위치가 바뀑 일이 없음 */
+function fpMapClean(x){
+  return new Promise((ok, no) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      const id = g.getImageData(0, 0, c.width, c.height), a = id.data;
+      for (let i = 0; i < a.length; i += 4) {
+        const r = a[i], gg = a[i + 1], b = a[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+        const sat = mx ? (mx - mn) / mx : 0, lum = 0.299 * r + 0.587 * gg + 0.114 * b;
+        const warm = sat > 0.32 && r >= 150 && r >= gg && gg >= b - 10;   // 노랑·주황·빨강 점
+        const ink = lum < 60;                                             // 분석 원·중심점 같은 진한 선
+        if (warm || ink) continue;
+        const v = Math.round(255 - (255 - lum) * 0.32);                   // 바탕: 연한 회색
+        a[i] = a[i + 1] = a[i + 2] = v;
+      }
+      g.putImageData(id, 0, 0);
+      const url = c.toDataURL('image/jpeg', 0.9);
+      ok({ mime: 'image/jpeg', b64: url.split(',')[1] });
+    };
+    img.onerror = () => no(new Error('지도 그림을 열지 못했어요'));
+    img.src = fpImgUrl(x);
+  });
+}
 const fpImgUrl = x => x ? `data:${x.mime};base64,${x.b64}` : '';
 function fpMapPick(){ const m = FP.map; return (m.use === 'styled' && m.styled) ? m.styled : (m.orig || m.styled); }
 function fpMapView(){
   const x = fpMapPick(); if (!x) return '';
   const isSt = x === FP.map.styled;
-  return `<div class="fp-map"><img src="${fpImgUrl(x)}" alt="유동인구 지도"><p>나이스비즈맵 유동인구 지도${isSt ? ' (제미나이로 다듬은 그림 — 점 위치는 원본 기준으로 확인)' : ' (원본 캡처)'}</p></div>`;
+  return `<div class="fp-map"><img src="${fpImgUrl(x)}" alt="유동인구 지도"><p>나이스비즈맵 유동인구 지도${isSt ? ' (바탕 지도만 연하게 정리 — 유동인구 점·분석 원은 원본 그대로)' : ' (원본 캡처)'}</p></div>`;
 }
 function fpMapEd(){
   const m = FP.map, fig = (k, nm) => m[k] ? `<figure><img src="${fpImgUrl(m[k])}" alt="${nm}"><figcaption><label><input type="radio" name="fp-use" value="${k}" ${fpMapPick() === m[k] ? 'checked' : ''}> 보고서에 ${nm} 쓰기</label></figcaption></figure>` : '';
-  $('fp-mapprev').innerHTML = fig('orig', '원본') + fig('styled', '꾸민 버전') + (m.busy ? '<p class="muted" style="font-size:12px">제미나이가 지도를 다듬는 중이에요… (최대 1~2분)</p>' : '');
+  $('fp-mapprev').innerHTML = fig('orig', '원본') + fig('styled', '정리한 버전');
   $('fp-mapacts').hidden = !m.orig;
   $('fp-mapstyle').disabled = m.busy || !m.orig;
-  $('fp-mapstyle').textContent = m.styled ? '제미나이로 다시 꾸미기' : '제미나이로 지도 꾸미기';
+  $('fp-mapstyle').hidden = !!m.styled;
 }
 async function fpMapLoad(){
   FP.map = { orig: null, styled: null, use: (FP.rec && FP.rec.data && FP.rec.data.map_use) || 'orig', dirty: {}, busy: false };
@@ -269,15 +294,8 @@ $('fp-mapdel').addEventListener('click', () => { FP.map.orig = null; FP.map.styl
 $('fp-mapstyle').addEventListener('click', async () => {
   const m = FP.map; if (!m.orig || m.busy) return;
   m.busy = true; fpMapEd();
-  try {
-    const { data, error } = await SB.functions.invoke('flowpop-read', { body: { mode: 'map', image: { mime: m.orig.mime, data: m.orig.b64 } } });
-    if (error) throw error;
-    if (!data || !data.ok) throw new Error((data && data.error) || '지도 꾸미기 실패');
-    const blob = await (await fetch(`data:${data.image.mime};base64,${data.image.data}`)).blob();
-    const sx = await fpShrink(blob);
-    m.styled = { mime: sx.mime, b64: sx.data }; m.use = 'styled'; m.dirty.styled = true;
-    toast('지도를 다듬었어요. 원본과 비교해 보고, 보고서에 쓸 그림을 고른 뒤 저장하세요');
-  } catch (e) { toast(errMsg(e), true); }
+  try { m.styled = await fpMapClean(m.orig); m.use = 'styled'; m.dirty.styled = true; toast('바탕 지도를 연하게 정리했어요. 보고서에 쓸 그림을 고른 뒤 저장하세요'); }
+  catch (e) { toast(errMsg(e), true); }
   finally { m.busy = false; fpMapEd(); }
 });
 /* 내부 보고서: 유동인구 칸만 새 창에 옮겨 인쇄(PDF 저장) — 점주용 리포트와 섞이지 않게 따로 뽑음 */
