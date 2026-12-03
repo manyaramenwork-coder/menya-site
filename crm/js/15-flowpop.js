@@ -49,7 +49,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="fp-css">
       <div class="fp-row"><label style="flex:1">메모 <input id="fp-memo" style="width:100%" placeholder="예: 원 반경 기본값, 정문 앞 기준"></label></div>
       <div class="fp-row"><button type="button" class="btn pri" id="fp-save">저장</button><button type="button" class="btn" id="fp-cancel">취소</button></div>
     </div>
-    <p class="fp-src">출처: 나이스비즈맵 유동인구 분석(화면 캡처 값). 본사 내부 참고용으로, 점주용 리포트·인쇄에는 넣지 않아요.</p>
+    <p class="fp-src">출처: 나이스비즈맵 유동인구 분석(표 복사·화면 캡처 값, 일평균은 분석 반경 합계). 본사 내부 참고용으로, 점주용 리포트·인쇄에는 넣지 않아요.</p>
   </section>`);
   const cells = (cls, n) => Array.from({ length: n }, (_, i) => `<input data-k="${cls}" data-i="${i}" type="number" step="0.1" min="0">`).join('');
   $('fp-grid').innerHTML =
@@ -216,7 +216,10 @@ document.addEventListener('paste', async e => {
     e.preventDefault();
     let o; try { o = JSON.parse(txt.trim().slice(7)); } catch (er) { toast('복사한 표를 읽지 못했어요. 나이스에서 다시 복사해 주세요', true); return; }
     const d = fpParseNice(o), cur = fpForm();
-    fpFill({ ym: d.ym || cur.ym, daily: cur.daily, memo: cur.memo, area: d.area || cur.area,
+    /* 일평균 = 기준 연월의 월별 값(나이스 월별 표는 분석 반경 안 일평균의 합계) — 없으면 가장 최근 달 */
+    const mon = d.monthly.filter(x => x.v != null), ymK = d.ym || cur.ym;
+    const mHit = mon.find(x => x.m === ymK) || mon.slice().sort((a, b) => a.m < b.m ? -1 : 1).pop();
+    fpFill({ ym: d.ym || cur.ym, daily: mHit ? mHit.v : cur.daily, memo: cur.memo, area: d.area || cur.area,
       dow: d.dow.map((v, i) => v ?? cur.dow[i]), tod: d.tod.map((v, i) => v ?? cur.tod[i]),
       age: { m: d.age.m.map((v, i) => v ?? cur.age.m[i]), f: d.age.f.map((v, i) => v ?? cur.age.f[i]) },
       monthly: d.monthly.length ? d.monthly : cur.monthly });
