@@ -1,8 +1,8 @@
 /* ---------- 상권분석: 유동인구 (나이스비즈맵 캡처 → 우리 양식) — 본사 내부 참고용 ----------
    나이스비즈맵 유동인구 화면을 캡처해 붙여 넣으면(Ctrl+V) 자동 읽기(flowpop-read, Gemini) 또는 직접 입력으로 숫자를 채우고,
    저장하면 위치별로 DB(area_flowpop)에 남음. 화면에만 보이고 인쇄·PDF(점주용 리포트)에는 나오지 않음.
-   캡처 이미지는 읽기에만 쓰고 저장하지 않음 */
-const FP = { rec: null, imgs: [], edit: false, busy: false, key: '' };
+   숫자 읽기용 캡처는 저장하지 않음. 지도 그림(원본·제미나이로 꾸민 버전)만 area_flowpop_map에 저장 — [내부 보고서 인쇄]로 따로 뽑음 */
+const FP = { rec: null, imgs: [], edit: false, busy: false, key: '', map: { orig: null, styled: null, use: 'orig', dirty: {}, busy: false } };
 const FP_DOW = ['월', '화', '수', '목', '금', '토', '일'];
 const FP_TOD = [['아침', '06-09', 3], ['오전', '09-12', 3], ['점심', '12-15', 3], ['오후', '15-18', 3], ['저녁', '18-21', 3], ['밤', '21-24', 3], ['새벽', '24-06', 6]];
 const FP_AGE = ['20대', '30대', '40대', '50대', '60대+'];
@@ -28,13 +28,20 @@ document.head.insertAdjacentHTML('beforeend', `<style id="fp-css">
 .fp-age .m{background:#4c6ef5}.fp-age .f{background:#f06595}.fp-leg{font-size:11.5px;color:#6b6f80;margin-top:6px}.fp-leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 3px 0 8px}
 .fp-bm{background:#f3f0ff;border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:13px;line-height:1.6}.fp-bmbtn{margin-top:6px;display:inline-flex;cursor:grab;border:2px dashed #6b4df5!important}
 .fp-src{font-size:11.5px;color:var(--sub,#8a8e86);margin:10px 0 0}
+.fp-mapdrop{border:2px dashed #f3b27a;border-radius:12px;padding:14px;text-align:center;color:#8a5a2b;font-size:13px;cursor:text;outline:none;background:#fffaf4;margin-top:10px}
+.fp-mapdrop:focus,.fp-mapdrop.on{border-color:#e8590c;background:#fff1e6}
+.fp-mapprev{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}.fp-mapprev figure{margin:0;flex:1;min-width:220px;max-width:520px}.fp-mapprev img{width:100%;border-radius:8px;border:1px solid #ddd;display:block}
+.fp-mapprev figcaption{font-size:12px;color:#6b6f80;margin-top:4px}.fp-mapprev label{cursor:pointer}
+.fp-map{margin:12px 0}.fp-map img{width:100%;max-width:900px;border-radius:10px;border:1px solid #e3e3ea;display:block}.fp-map p{font-size:11.5px;color:#8a8e86;margin:4px 0 0}
+.fp-phd{display:none}
 @media print{#fp{display:none!important}}
 </style>`);
 (() => {
   const host = $('ar-report'); if (!host || $('fp')) return;
   host.insertAdjacentHTML('beforeend', `<section class="box" id="fp" hidden>
     <div class="fp-hd"><h3>유동인구<small>나이스비즈맵 · 본사 내부 참고용 · 인쇄 제외</small></h3><span class="sp"></span>
-      <span class="muted" id="fp-st" style="font-size:12px"></span><button type="button" class="btn" id="fp-toggle">캡처 넣기</button></div>
+      <span class="muted" id="fp-st" style="font-size:12px"></span><button type="button" class="btn" id="fp-print" hidden>내부 보고서 인쇄</button><button type="button" class="btn" id="fp-toggle">캡처 넣기</button></div>
+    <div class="fp-phd" id="fp-phd"></div>
     <div id="fp-view"></div>
     <div id="fp-edit" hidden>
       <div class="fp-bm"><b>정확한 숫자로 넣기 (추천)</b> — 아래 버튼을 브라우저 <b>북마크바로 끌어다 놓으세요</b>(처음 한 번만).
@@ -43,6 +50,10 @@ document.head.insertAdjacentHTML('beforeend', `<style id="fp-css">
       <div class="fp-drop" id="fp-drop" tabindex="0">여기를 한 번 누르고 <b>Ctrl+V</b> — 나이스 표 복사 결과 또는 상세보기 캡처를 붙여 넣으세요<br>
         <small>또는 <label>파일 선택<input type="file" id="fp-file" accept="image/*" multiple hidden></label> · 캡처는 읽기에만 쓰고 저장하지 않아요</small></div>
       <div class="fp-thumbs" id="fp-thumbs"></div>
+      <div class="fp-mapdrop" id="fp-mapdrop" tabindex="0">🗺 <b>지도 그림 넣기</b> — 나이스 지도를 <b>Win+Shift+S</b>로 잘라 캡처한 뒤, 여기를 한 번 누르고 <b>Ctrl+V</b> (저장돼요)</div>
+      <div class="fp-mapprev" id="fp-mapprev"></div>
+      <div class="fp-row" id="fp-mapacts" hidden><button type="button" class="btn" id="fp-mapstyle">제미나이로 지도 꾸미기</button><button type="button" class="btn" id="fp-mapdel">지도 빼기</button>
+        <span class="muted" style="font-size:12px">꾸민 버전은 점 위치가 원본과 조금 다를 수 있어요. 원본과 비교하고 보고서에 쓸 그림을 고르세요.</span></div>
       <div class="fp-row"><button type="button" class="btn pri" id="fp-read" disabled>캡처에서 자동 읽기</button><span class="muted" style="font-size:12px">읽은 숫자가 아래 칸에 채워져요. 맞는지 확인하고 저장하세요.</span></div>
       <div class="fp-row"><label>기준 연월 <input id="fp-ym" placeholder="2026-10" size="8"></label><label>일평균 유동인구(명) <input id="fp-daily" type="number" min="0" style="width:110px"></label></div>
       <div class="fp-grid" id="fp-grid"></div>
@@ -111,11 +122,12 @@ function fpFill(d){
   set('dow', d.dow); set('tod', d.tod); set('am', d.age && d.age.m); set('af', d.age && d.age.f);
   FP.monthly = Array.isArray(d.monthly) ? d.monthly : (FP.rec && FP.rec.data.monthly) || [];
   FP.area = d.area || '';
+  if (d.map_use) FP.map.use = d.map_use;
 }
 function fpForm(){
   const get = k => [...document.querySelectorAll(`#fp-grid input[data-k="${k}"]`)].map(el => fpNum(el.value));
   return { ym: $('fp-ym').value.trim(), daily: fpNum($('fp-daily').value), dow: get('dow'), tod: get('tod'), age: { m: get('am'), f: get('af') },
-    monthly: FP.monthly || [], area: FP.area || '', memo: $('fp-memo').value.trim() };
+    monthly: FP.monthly || [], area: FP.area || '', memo: $('fp-memo').value.trim(), map_use: FP.map.use };
 }
 function fpBars(vals, labels, cls, fmt){
   const mx = Math.max(...vals.map(v => v || 0)) || 1;
@@ -125,6 +137,9 @@ function fpRender(){
   const r = FP.rec, d = r && r.data;
   $('fp-toggle').textContent = FP.edit ? '닫기' : (d ? '수정 · 캡처 다시 넣기' : '캡처 넣기');
   $('fp-st').textContent = r ? `저장 ${String(r.updated_at || '').slice(0, 10)}${r.updated_by ? ' · ' + r.updated_by : ''}` : '';
+  $('fp-print').hidden = !d || FP.edit;
+  const pl = RP.place || {};
+  $('fp-phd').innerHTML = `<h2>유동인구 분석 — ${esc(pl.label || (d && d.area) || '')}</h2><p>본사 내부 보고서 · 외부 배포 금지 · 출처 나이스비즈맵${d && d.ym ? ' · ' + esc(d.ym) + ' 기준' : ''} · 출력 ${new Date().toISOString().slice(0, 10)}</p>`;
   if (!d) { $('fp-view').innerHTML = FP.edit ? '' : '<p class="muted" style="margin:10px 0 0">아직 이 위치의 유동인구가 없어요. 오른쪽 <b>[나이스비즈맵 유동인구 보기]</b>로 조회한 뒤 캡처를 넣어 주세요.</p>'; return; }
   const tod = fpArr(d.tod, 7), dow = fpArr(d.dow, 7), ph = tod.map((v, i) => v == null ? null : v / FP_TOD[i][2]);
   const peakI = ph.some(v => v != null) ? ph.indexOf(Math.max(...ph.filter(v => v != null))) : -1;
@@ -145,6 +160,7 @@ function fpRender(){
       <div class="fp-kpi"><span>요일 패턴</span><b style="font-size:15px">${ratio == null ? '-' : ratio >= 1.15 ? '주말형' : ratio <= 0.87 ? '주중형' : '고른 편'}</b></div>
     </div>
     ${sum ? `<div class="fp-sum">${sum}</div>` : ''}
+    ${fpMapView()}
     <div class="fp-charts">
       <div class="fp-ch"><h4>시간대별 <small class="muted">막대 = 시간당 비중 · 빨강 = 가장 붐빔 (새벽은 6시간이라 나눠서 비교)</small></h4>
         ${fpBars(ph, FP_TOD.map(t => t[0] + '<br>' + t[1]), (i) => i === peakI ? 'hot' : '', (v, i) => tod[i].toFixed(1) + '%')}</div>
@@ -158,19 +174,54 @@ function fpRender(){
     ${d.memo ? `<p class="muted" style="font-size:12px;margin:10px 0 0">메모: ${esc(d.memo)}</p>` : ''}
     ${d.area ? `<p class="muted" style="font-size:12px;margin:4px 0 0">나이스 분석지역: ${esc(d.area)}</p>` : ''}`;
 }
+/* ---------- 지도 그림 (원본 캡처 + 제미나이로 꾸민 버전) ---------- */
+const fpImgUrl = x => x ? `data:${x.mime};base64,${x.b64}` : '';
+function fpMapPick(){ const m = FP.map; return (m.use === 'styled' && m.styled) ? m.styled : (m.orig || m.styled); }
+function fpMapView(){
+  const x = fpMapPick(); if (!x) return '';
+  const isSt = x === FP.map.styled;
+  return `<div class="fp-map"><img src="${fpImgUrl(x)}" alt="유동인구 지도"><p>나이스비즈맵 유동인구 지도${isSt ? ' (제미나이로 다듬은 그림 — 점 위치는 원본 기준으로 확인)' : ' (원본 캡처)'}</p></div>`;
+}
+function fpMapEd(){
+  const m = FP.map, fig = (k, nm) => m[k] ? `<figure><img src="${fpImgUrl(m[k])}" alt="${nm}"><figcaption><label><input type="radio" name="fp-use" value="${k}" ${fpMapPick() === m[k] ? 'checked' : ''}> 보고서에 ${nm} 쓰기</label></figcaption></figure>` : '';
+  $('fp-mapprev').innerHTML = fig('orig', '원본') + fig('styled', '꾸민 버전') + (m.busy ? '<p class="muted" style="font-size:12px">제미나이가 지도를 다듬는 중이에요… (최대 1~2분)</p>' : '');
+  $('fp-mapacts').hidden = !m.orig;
+  $('fp-mapstyle').disabled = m.busy || !m.orig;
+  $('fp-mapstyle').textContent = m.styled ? '제미나이로 다시 꾸미기' : '제미나이로 지도 꾸미기';
+}
+async function fpMapLoad(){
+  FP.map = { orig: null, styled: null, use: (FP.rec && FP.rec.data && FP.rec.data.map_use) || 'orig', dirty: {}, busy: false };
+  const key = FP.key, pk = FP.rec && FP.rec.pkey; if (!pk) return;
+  try {
+    const r = await rpc('area_flowpop_map_get', { p_pkey: pk });
+    if (FP.key !== key) return;
+    FP.map.orig = r && r.orig ? { mime: r.orig.mime, b64: r.orig.b64 } : null;
+    FP.map.styled = r && r.styled ? { mime: r.styled.mime, b64: r.styled.b64 } : null;
+    fpRender(); if (FP.edit) fpMapEd();
+  } catch (e) { /* 지도는 없어도 됨 */ }
+}
+async function fpMapSet(file){
+  try {
+    const x = await fpShrink(file);
+    FP.map.orig = { mime: x.mime, b64: x.data }; FP.map.styled = null; FP.map.use = 'orig';
+    FP.map.dirty = { orig: true, styled: true }; fpMapEd();
+    toast('지도 그림을 넣었어요. [저장]을 누르면 함께 저장돼요');
+  } catch (e) { toast(errMsg(e), true); }
+}
 async function fpLoad(){
   const p = RP.place; $('fp').hidden = !p;
   if (!p) return;
   const key = (+p.lat).toFixed(4) + ':' + (+p.lng).toFixed(4);
   if (key === FP.key) return;
-  FP.key = key; FP.rec = null; FP.edit = false; FP.imgs = []; $('fp-edit').hidden = true; fpThumbs(); fpRender();
-  try { const r = await rpc('area_flowpop_get', { p_lat: +p.lat, p_lng: +p.lng }); if (FP.key === key) { FP.rec = r; fpRender(); } }
+  FP.key = key; FP.rec = null; FP.edit = false; FP.imgs = []; FP.map = { orig: null, styled: null, use: 'orig', dirty: {}, busy: false };
+  $('fp-edit').hidden = true; fpThumbs(); fpRender();
+  try { const r = await rpc('area_flowpop_get', { p_lat: +p.lat, p_lng: +p.lng }); if (FP.key === key) { FP.rec = r; fpRender(); fpMapLoad(); } }
   catch (e) { $('fp-st').textContent = '불러오지 못했어요'; }
 }
 function fpOpen(on){
   FP.edit = on; $('fp-edit').hidden = !on;
-  if (on) { fpFill(FP.rec && FP.rec.data); setTimeout(() => $('fp-drop').focus(), 0); }
-  else { FP.imgs = []; fpThumbs(); }
+  if (on) { fpFill(FP.rec && FP.rec.data); fpMapEd(); setTimeout(() => $('fp-drop').focus(), 0); }
+  else { FP.imgs = []; fpThumbs(); if (Object.keys(FP.map.dirty).length) fpMapLoad(); }
   fpRender();
 }
 function fpThumbs(){
@@ -209,6 +260,42 @@ const fpDrop = $('fp-drop');
 fpDrop.addEventListener('dragover', e => { e.preventDefault(); fpDrop.classList.add('on'); });
 fpDrop.addEventListener('dragleave', () => fpDrop.classList.remove('on'));
 fpDrop.addEventListener('drop', e => { e.preventDefault(); fpDrop.classList.remove('on'); fpAdd(e.dataTransfer.files); });
+const fpMapDrop = $('fp-mapdrop');
+fpMapDrop.addEventListener('dragover', e => { e.preventDefault(); fpMapDrop.classList.add('on'); });
+fpMapDrop.addEventListener('dragleave', () => fpMapDrop.classList.remove('on'));
+fpMapDrop.addEventListener('drop', e => { e.preventDefault(); fpMapDrop.classList.remove('on'); const f = [...e.dataTransfer.files].find(f => /^image\//.test(f.type)); if (f) fpMapSet(f); });
+$('fp-mapprev').addEventListener('change', e => { if (e.target.name === 'fp-use') { FP.map.use = e.target.value; } });
+$('fp-mapdel').addEventListener('click', () => { FP.map.orig = null; FP.map.styled = null; FP.map.use = 'orig'; FP.map.dirty = { orig: true, styled: true }; fpMapEd(); });
+$('fp-mapstyle').addEventListener('click', async () => {
+  const m = FP.map; if (!m.orig || m.busy) return;
+  m.busy = true; fpMapEd();
+  try {
+    const { data, error } = await SB.functions.invoke('flowpop-read', { body: { mode: 'map', image: { mime: m.orig.mime, data: m.orig.b64 } } });
+    if (error) throw error;
+    if (!data || !data.ok) throw new Error((data && data.error) || '지도 꾸미기 실패');
+    const blob = await (await fetch(`data:${data.image.mime};base64,${data.image.data}`)).blob();
+    const sx = await fpShrink(blob);
+    m.styled = { mime: sx.mime, b64: sx.data }; m.use = 'styled'; m.dirty.styled = true;
+    toast('지도를 다듬었어요. 원본과 비교해 보고, 보고서에 쓸 그림을 고른 뒤 저장하세요');
+  } catch (e) { toast(errMsg(e), true); }
+  finally { m.busy = false; fpMapEd(); }
+});
+/* 내부 보고서: 유동인구 칸만 새 창에 옮겨 인쇄(PDF 저장) — 점주용 리포트와 섞이지 않게 따로 뽑음 */
+$('fp-print').addEventListener('click', () => {
+  const w = window.open('', '_blank'); if (!w) { toast('팝업이 막혔어요. 주소창 오른쪽에서 팝업을 허용해 주세요', true); return; }
+  const css = $('fp-css').textContent.replace('@media print{#fp{display:none!important}}', '');
+  w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>유동인구 내부 보고서</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+    <style>${css}body{font-family:'Pretendard Variable',Pretendard,sans-serif;margin:24px;color:#222}.muted{color:#8a8e86}
+    .fp-phd{display:block;border-bottom:2px solid #1a1d4a;padding:0 0 8px;margin:0 0 12px}.fp-phd h2{margin:0;font-size:20px}.fp-phd p{margin:4px 0 0;font-size:12px;color:#555}
+    .fp-charts{grid-template-columns:1fr 1fr}.fp-ch,.fp-map{break-inside:avoid}.fp-map img{max-width:100%}
+    @page{size:A4;margin:12mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head>
+    <body><div id="fp">${$('fp-phd').outerHTML}${$('fp-view').innerHTML}<p class="fp-src">${$('fp').querySelector('.fp-src').innerHTML}</p></div></body></html>`);
+  w.document.close();
+  const go = () => { w.focus(); w.print(); };
+  const imgs = [...w.document.images]; let n = imgs.filter(i => !i.complete).length;
+  if (!n) setTimeout(go, 300); else imgs.forEach(i => i.complete || (i.onload = i.onerror = () => { if (--n === 0) setTimeout(go, 200); }));
+});
 document.addEventListener('paste', async e => {
   if (!FP.edit || $('fp').hidden || $('ar-report').hidden) return;
   const txt = e.clipboardData && e.clipboardData.getData('text/plain') || '';
@@ -230,6 +317,7 @@ document.addEventListener('paste', async e => {
   }
   const files = [...(e.clipboardData && e.clipboardData.items || [])].filter(i => i.kind === 'file' && /^image\//.test(i.type)).map(i => i.getAsFile()).filter(Boolean);
   if (!files.length) return;
+  if (document.activeElement === $('fp-mapdrop')) { e.preventDefault(); fpMapSet(files[0]); return; }
   e.preventDefault(); await fpAdd(files); toast(`캡처 ${FP.imgs.length}장을 넣었어요. [캡처에서 자동 읽기]를 누르거나 숫자를 직접 입력하세요`);
 });
 $('fp-read').addEventListener('click', async () => {
@@ -262,6 +350,11 @@ $('fp-save').addEventListener('click', async () => {
   try {
     FP.rec = await rpc('area_flowpop_save', { p: { lat: +p.lat, lng: +p.lng, label: p.label || '', data: d } });
     FP.key = (+p.lat).toFixed(4) + ':' + (+p.lng).toFixed(4);
+    for (const k of Object.keys(FP.map.dirty)) {
+      const x = FP.map[k];
+      await rpc('area_flowpop_map_save', { p_pkey: FP.rec.pkey, p_kind: k, p_mime: x ? x.mime : 'image/jpeg', p_b64: x ? x.b64 : '' });
+    }
+    FP.map.dirty = {};
     toast('유동인구를 저장했어요'); fpOpen(false);
   } catch (e) { toast(errMsg(e), true); }
 });
