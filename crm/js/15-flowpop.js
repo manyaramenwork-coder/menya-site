@@ -36,7 +36,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="fp-css">
       <span class="muted" id="fp-st" style="font-size:12px"></span><button type="button" class="btn" id="fp-toggle">캡처 넣기</button></div>
     <div id="fp-view"></div>
     <div id="fp-edit" hidden>
-      <div class="fp-drop" id="fp-drop" tabindex="0">여기를 한 번 누르고 <b>Ctrl+V</b>로 나이스비즈맵 캡처를 붙여 넣으세요 (최대 3장)<br>
+      <div class="fp-drop" id="fp-drop" tabindex="0">여기를 한 번 누르고 <b>Ctrl+V</b>로 나이스비즈맵 상세보기 캡처를 붙여 넣으세요 (한 장이면 충분해요 · 표에서 잘린 칸은 그래프에서 읽어요)<br>
         <small>또는 <label>파일 선택<input type="file" id="fp-file" accept="image/*" multiple hidden></label> · 캡처는 읽기에만 쓰고 저장하지 않아요</small></div>
       <div class="fp-thumbs" id="fp-thumbs"></div>
       <div class="fp-row"><button type="button" class="btn pri" id="fp-read" disabled>캡처에서 자동 읽기</button><span class="muted" style="font-size:12px">읽은 숫자가 아래 칸에 채워져요. 맞는지 확인하고 저장하세요.</span></div>
@@ -181,7 +181,9 @@ $('fp-read').addEventListener('click', async () => {
       dow: mergeArr(7, d.dow, cur.dow), tod: mergeArr(7, d.tod, cur.tod),
       age: { m: mergeArr(5, d.age && d.age.m, cur.age.m), f: mergeArr(5, d.age && d.age.f, cur.age.f) },
       monthly: Array.isArray(d.monthly) && d.monthly.length ? d.monthly : cur.monthly });
-    toast('캡처에서 숫자를 읽었어요. 캡처와 비교해 맞는지 확인하고 저장하세요');
+    const est = Array.isArray(d.est) ? d.est.filter(Boolean) : [];
+    const estNm = est.map(x => String(x).replace(/^dow:/, '요일 ').replace(/^tod:/, '시간 ').replace(/^age:m:/, '남 ').replace(/^age:f:/, '여 ').replace(/^monthly:/, '월별 '));
+    toast(est.length ? `숫자를 읽었어요. 표에서 안 보인 ${est.length}칸(${estNm.slice(0, 4).join(', ')}${est.length > 4 ? ' 등' : ''})은 그래프에서 읽은 근삿값이에요` : '캡처에서 숫자를 읽었어요. 캡처와 비교해 맞는지 확인하고 저장하세요');
   } catch (e) { toast(errMsg(e), true); }
   finally { FP.busy = false; $('fp-read').textContent = '캡처에서 자동 읽기'; fpThumbs(); }
 });
