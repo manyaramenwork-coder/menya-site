@@ -81,7 +81,7 @@ function loadUsers(){
   return [{id:'admin', name:'김영환', title:'브랜드 관리 팀장', org:'본사', role:'관리자', phone:'', status:'사용', pw:null, created:'2026-10-25', seed:true}];
 }
 function saveUsers(list){ MEM_USERS = list; try { localStorage.setItem(USER_KEY, JSON.stringify(list)); } catch(e){} }
-const ORGS = ['본사', '쌍용본점', '금목돈', '가맹점'];
+const ORGS = ['본사', '멘야마쯔리', '금목돈'];   // 2026-12-04: 소속은 회사·브랜드 기준 (어느 매장인지는 '소속 매장'에서)
 const ROLES = ['관리자', '일반', '매장'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -225,4 +225,4 @@ function runAtt(){
    <div class="card"><div class="meta"><div class="left"><strong>${m.replace('-','년 ')}월 출결</strong>${m===Object.keys(ATT).sort().pop()?'<span class="count live">집계 중</span>':''}<span class="count">${st.length}명</span><div class="result-sub">근무시간은 출근~퇴근 기록이 모두 있는 날만 계산해요 (휴게시간 미차감).</div></div><button class="btn ghost" onclick="dlCsv('쌍용본점_출결_${m}')">${ic('download')}CSV 다운로드</button></div>${body}</div>`;
 }
 
-dlCsv=function(name){ if(!LAST) return; const q=v=>'"'+String(v).replace(/"/g,'""')+'"'; const csv='\ufeff'+[LAST.head,...LAST.body].map(r=>r.map(q).join(',')).join('\r\n'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); const d1e=document.getElementById('d1'),d2e=document.getElementById('d2'); a.download=name+(d1e&&d2e?'_'+d1e.value+'_'+d2e.value:'')+'.csv'; a.click(); toast('CSV 파일로 다운로드했어요.'); };
+dlCsv=function(name){ if(!LAST) return; const q=v=>'"'+String(v).replace(/"/g,'""')+'"'; const csv='﻿'+[LAST.head,...LAST.body].map(r=>r.map(q).join(',')).join('\r\n'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); const d1e=document.getElementById('d1'),d2e=document.getElementById('d2'); a.download=name+(d1e&&d2e?'_'+d1e.value+'_'+d2e.value:'')+'.csv'; a.click(); toast('CSV 파일로 다운로드했어요.'); };
