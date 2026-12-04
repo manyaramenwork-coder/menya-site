@@ -207,8 +207,32 @@
   /* 매장 사원 대시보드: 본사 공지만 (매출·발주·공급 현황 숨김) */
   html.mm-role-staff.mm-on-dash #main > :not(.crumb):not(.page-hero):not(#nt-dash-sec):not(.page-footer){display:none!important}
   html.mm-role-staff.mm-on-dash #nt-dash-sec .sec-n{display:none}
+  /* 매장 사원 출결: 본인 것만 — 탭·직원 칩·퇴사자 포함 숨김 */
+  html.mm-role-staff #main .att-tabs, html.mm-role-staff #main .emp-chips, html.mm-role-staff #main .att-bar .mini-chk{display:none!important}
   @media(max-width:760px){.pm-top{flex-direction:column}.pm-top .btn{width:100%}.pm-t .pm-c{width:64px;padding:8px 4px}.pm-t th{padding:8px 6px}}`;
   document.head.appendChild(st);
+
+  // 매장 사원: 출결 관리는 본인 것만 (2026-12-04)
+  //  - 서버(RLS)가 자기 매장 + 이름이 같은(띄어쓰기 무시) 기록만 내려줌 → 화면은 '내 출결' 달력·요약만
+  //  - 날짜별 · 월 요약 · 타각 확인 탭과 직원 칩은 숨김
+  if (typeof pageAttendance === 'function') {
+    const pageAttPm = pageAttendance;
+    pageAttendance = function(){
+      if (myRole() !== 'staff') return pageAttPm.apply(this, arguments);
+      ATT_STATE.view = 'cal'; ATT_STATE.emp = null;
+      const has = typeof ATT === 'object' && ATT && Object.keys(ATT).some(m => (ATT[m] || []).some(e => Object.keys(e.days || {}).length));
+      if (!has) {
+        document.getElementById('main').innerHTML = simpleHero(['인사관리', '출결 관리'], 'MY ATTENDANCE', '내 출결', '내 출퇴근 기록을 달력으로 보여줘요.') +
+          `<section class="card"><div class="pm-empty" style="line-height:1.8">아직 내 출결 기록이 없어요.<br>출퇴근 기록기(오션)의 이름과 워크스페이스 계정 이름이 같아야 보여요.<br>이름이 다르거나 기록이 안 보이면 매장 관리자에게 알려주세요.</div></section>` + pageFoot();
+        return;
+      }
+      pageAttPm.apply(this, arguments);
+      const hero = document.querySelector('#main .page-hero');
+      if (hero) { const t = hero.querySelector('h1'), d = hero.querySelector('p'); if (t) t.textContent = '내 출결'; if (d) d.textContent = '내 출퇴근 기록을 달력으로 보여줘요. 날짜를 누르면 찍은 기록을 전부 볼 수 있어요.'; }
+      document.querySelectorAll('#main .att-tabs button').forEach(b => { if (b.dataset.v !== 'cal') b.remove(); });
+      ATT_STATE.view = 'cal'; drawAtt();
+    };
+  }
 
   // 로그인 직후 권한 받아오기
   setTimeout(loadMine, 0);
