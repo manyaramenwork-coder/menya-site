@@ -302,11 +302,13 @@
     const mvChip = (p, from) => { const m = p.mv; if (!m) return '';
       return m.type === 'sup' ? `<span class="dm-chip sup">${from ? esc(from) + ' 소속 · ' : ''}${fmtD(m.date)}~${fmtD(m.end)} ${from ? '지원' : esc(sName(m.to)) + ' 지원'}</span>`
                               : `<span class="dm-chip mv">${from ? esc(from) + '에서 · ' : ''}${fmtD(m.date)}부터 ${from ? '이동' : '→ ' + esc(sName(m.to))}</span>`; };
+    // 본사: 변동 예정 칩 옆 '고치기' → 같은 창에서 날짜·방식 고치기, 예약 취소 (2026-12-08)
+    const mvCell = p => !p.mv ? '' : mvChip(p) + (isHQ() ? ` <button class="dmb sm dm-mvb" onclick="dmStMvEdit(${p.id})" title="예약 날짜 고치기 · 취소">고치기</button>` : '');
     const head = col => `<thead><tr><th class="dm-ord">순서</th><th>이름</th><th>직급</th><th>${col}</th><th>입사일</th><th>변동 예정</th><th class="n">휴무 기준</th><th>연락처</th>${adm ? '<th>입사 서류</th>' : ''}</tr></thead>`;
     const row = (p, i, a) => `<tr>${ordCell(p, i, a)}<td>${isHQ() ? `<input type="checkbox" class="dm-pick" ${ST.sel.has(p.id) ? 'checked' : ''} onchange="dmStSel(${p.id},this.checked)" aria-label="${esc(p.name)} 선택">` : ''}${nameBtn(p)}${p.memo ? `<small class="dm-memo">${esc(p.memo)}</small>` : ''}</td>
       <td>${esc(p.rank) || '<span class="na">-</span>'}</td>
       <td>${p.kind === 'staff' ? `<span class="dm-wk">주${p.wk || 6}일</span> <small class="na">요일 변동</small>` : `${daysChips(p.days)} <span class="dm-slot s${p.slot || 'F'}">${SLOT[p.slot] || '풀타임'}</span>`}</td>
-      <td>${p.start ? fmtD(p.start) : miss}</td><td>${p.mv ? mvChip(p) : p.out ? `<span class="dm-chip warn">${fmtD(p.out)} 퇴사</span>` : ''}</td>
+      <td>${p.start ? fmtD(p.start) : miss}</td><td>${p.mv ? mvCell(p) : p.out ? `<span class="dm-chip warn">${fmtD(p.out)} 퇴사</span>` : ''}</td>
       <td class="n">${p.kind === 'staff' ? `${offOf(p)}일${p.off == null ? ' <small class="na">자동</small>' : ''}` : '<span class="na">-</span>'}</td><td>${telCell(p)}</td>${adm ? `<td>${docCnt(p)}</td>` : ''}</tr>`;
     const tbl = (title, sub, list, col) => `<div class="dm-gh">${title} <small>${sub}</small></div>` + (list.length ? `<div class="dm-tw"><table class="dm-t">${head(col)}<tbody>${list.map(row).join('')}</tbody></table></div>` : '<div class="dm-ek2">없음</div>');
     const incHtml = d.incoming.length ? `<div class="dm-gh">다른 매장에서 오는 사람 <small>이동일부터 이 매장 시프트에 자동으로 나와요</small></div><div class="dm-inc">${d.incoming.map(p => `<div class="r"><i style="background:${colorOf(p.id)}"></i><b>${esc(p.name)}</b><span>${p.kind === 'staff' ? '직원' : '파트타이머'}</span>${mvChip(p, p.from)}${isHQ() ? `<button class="dmb sm" onclick="dmStMvCancel(${p.id})">이동 취소</button>` : ''}</div>`).join('')}</div>` : '';
@@ -471,11 +473,16 @@
     if (!others.length) return toast('옮길 다른 직영점이 없어요. 회사·조직 설정에서 직영점을 추가해 주세요.');
     MV = { ids, to: others[0].id, type:'move', date:'', end:'' }; window.dmMV = MV; mvForm();
   };
+  window.dmStMvEdit = id => {
+    const p = ST.d.list.find(x => x.id === id); if (!p || !p.mv) return;
+    MV = { ids:[id], to:+p.mv.to, type:p.mv.type, date:p.mv.date || '', end:p.mv.end || '', edit:true, orig:p.mv.date || '' }; window.dmMV = MV; mvForm();
+  };
   function mvForm(){
     const names = ST.d.list.filter(p => MV.ids.includes(p.id)).map(p => p.name);
     const others = ST.d.stores.filter(s => s.id !== +DM.cur);
     const cur = (ST.d.stores.find(s => s.id === +DM.cur) || {}).name, to = (others.find(s => s.id === MV.to) || {}).name;
-    modal(names.length > 1 ? `${names.length}명 매장 이동·지원` : `${names[0]} · 매장 이동·지원`, '입사 정보·연락처·근무 이력은 그대로 따라가요.', `<div class="dm-fg">
+    const passed = MV.edit && MV.orig && MV.orig <= today();
+    modal(names.length > 1 ? `${names.length}명 매장 이동·지원` : `${names[0]} · ${MV.edit ? '예약 고치기' : '매장 이동·지원'}`, MV.edit ? '날짜·방식을 바꾸고 저장하면 예약이 바로 바뀌어요. 짜 둔 시프트 칸은 지워지지 않아요.' : '입사 정보·연락처·근무 이력은 그대로 따라가요.', `<div class="dm-fg">
       <div class="f2 wide"><span>대상</span><div>${names.map(n => `<span class="dm-chip">${esc(n)}</span>`).join(' ')}</div></div>
       <div class="f2 wide"><span>방식</span><div class="dm-seg2">
         <button type="button" class="${MV.type === 'move' ? 'on' : ''}" onclick="dmMV.type='move';dmMvF()"><b>완전 이동</b><small>소속이 바뀌어요 · 이동일부터 새 매장 시프트에 나와요</small></button>
@@ -483,17 +490,21 @@
       <label class="f2"><span>보낼 매장</span><select onchange="dmMV.to=+this.value;dmMvF()">${others.map(s => `<option value="${s.id}" ${MV.to === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
       <label class="f2"><span>${MV.type === 'move' ? '이동일' : '지원 시작일'}</span><input type="date" value="${MV.date}" onchange="dmMV.date=this.value;dmMvF()"></label>
       ${MV.type === 'sup' ? `<label class="f2"><span>지원 종료일</span><input type="date" value="${MV.end}" onchange="dmMV.end=this.value;dmMvF()"></label>` : ''}
+      ${passed ? `<div class="f2 wide dm-warn" style="border-color:#e8a0a0;background:#fdf1f1">이미 ${fmtD(MV.orig)}부터 적용 중인 예약이에요. 날짜를 뒤로 미루거나 취소하면 그사이 새 매장에서 일한 기록이 화면에 안 보여요.</div>` : ''}
       <div class="f2 wide dm-warn">${MV.type === 'move' ? `<b>${esc(cur)}</b> 시프트에는 이동일 전날까지, <b>${esc(to)}</b> 시프트에는 이동일부터 나와요. 지난 기록은 그대로 남아요.` : `정한 기간 동안 ${esc(cur)} 시프트에서 빠지고 ${esc(to)} 시프트에 나와요. 끝나면 자동으로 돌아와요.`}</div></div>`,
-      `<span style="flex:1"></span><button class="dmb" onclick="dmClose()">취소</button><button class="dmb pri" onclick="dmMvSave(this)">${MV.type === 'move' ? '이동 예약' : '지원 예약'}</button>`);
+      `${MV.edit ? `<button class="dmb" style="color:#a3262c" onclick="dmStMvCancel(${MV.ids[0]})">예약 취소</button>` : ''}<span style="flex:1"></span><button class="dmb" onclick="dmClose()">닫기</button><button class="dmb pri" onclick="dmMvSave(this)">${MV.edit ? '저장' : MV.type === 'move' ? '이동 예약' : '지원 예약'}</button>`);
   }
   window.dmMvF = mvForm;
   window.dmMvSave = async btn => {
     if (!MV.date) return toast('날짜를 골라 주세요.');
     if (MV.type === 'sup' && (!MV.end || MV.end < MV.date)) return toast('지원 종료일을 확인해 주세요.');
-    await run(btn, () => rpc('staff_move', { p_ids: MV.ids, p_to: MV.to, p_type: MV.type, p_date: MV.date, p_end: MV.type === 'sup' ? MV.end : null }), '예약했어요.');
+    await run(btn, () => rpc('staff_move', { p_ids: MV.ids, p_to: MV.to, p_type: MV.type, p_date: MV.date, p_end: MV.type === 'sup' ? MV.end : null }), MV.edit ? '예약을 고쳤어요.' : '예약했어요.');
     closeModal(); stLoad();
   };
-  window.dmStMvCancel = async id => { if (!confirm('이동·지원 예약을 취소할까요?')) return; try { await rpc('staff_move_cancel', { p_id:id }); toast('취소했어요.'); stLoad(); } catch (e) { toast('취소하지 못했어요: ' + errMsg(e)); } };
+  window.dmStMvCancel = async id => {
+    const p = (ST.d.list || []).concat(ST.d.incoming || []).find(x => x.id === id), started = p && p.mv && p.mv.date && p.mv.date <= today();
+    if (!confirm(started ? '이미 적용 중인 예약이에요. 취소하면 새 매장에서 일한 기록이 화면에 안 보여요. 그래도 취소할까요?' : '이동·지원 예약을 취소할까요?')) return;
+    try { await rpc('staff_move_cancel', { p_id:id }); toast('취소했어요.'); closeModal(); stLoad(); } catch (e) { toast('취소하지 못했어요: ' + errMsg(e)); } };
   window.dmStLink = () => {
     const linked = ST.d.list.filter(p => p.kind === 'sup').map(p => p.link_id);
     const avail = (ST.d.hq_list || []).filter(h => !linked.includes(h.id));
@@ -575,7 +586,7 @@
       <div class="dm-shlay"><div>
         <section class="card" id="sh-sched"><div class="dm-bar">
           <div class="dm-tabs"><button class="${SH.view === 'week' ? 'on' : ''}" onclick="dmShView('week')">주간 보기</button><button class="${SH.view === 'month' ? 'on' : ''}" onclick="dmShView('month')">월간 요약</button></div>
-          ${SH.view === 'week' ? `<div class="dm-wnav"><button onclick="dmShWk(-1)" ${SH.week === 0 ? 'disabled' : ''} aria-label="이전 주">‹</button><b>${SH.week + 1}주차 · ${wkRange(SH.week)}</b><button onclick="dmShWk(1)" ${SH.week >= weeks().length - 1 ? 'disabled' : ''} aria-label="다음 주">›</button></div><button class="dmb sm" onclick="dmShShot(this)" title="이번 주 시프트를 이미지로 만들어 카톡 등으로 보내요">📷 이미지로 공유</button>` : ''}
+          ${SH.view === 'week' ? `<div class="dm-wnav"><button onclick="dmShWk(-1)" ${SH.week === 0 ? 'disabled' : ''} aria-label="이전 주">‹</button><b>${SH.week + 1}주차 · ${wkRange(SH.week)}</b><button onclick="dmShWk(1)" ${SH.week >= weeks().length - 1 ? 'disabled' : ''} aria-label="다음 주">›</button></div><button class="dmb sm" onclick="dmShShot(this)" title="이번 주 시프트를 이미지로 만들어 카톡 등으로 보내요">📷 이미지로 공유</button>` : `<button class="dmb sm" onclick="dmShShot(this)" title="한 달 시프트를 이미지 한 장으로 만들어 카톡 등으로 보내요">📷 이미지로 공유</button>`}
           <span class="dm-hint">${SH.view === 'week' ? (d.can_edit ? '기본은 출근 · 이름 옆 화살표로 휴무·월차·런치·디너·반휴를 골라요 · 런치·디너는 근무 0.5일, 런치만·디너만(반휴)은 근무 0.5일·휴무 0.5일 · 날짜를 누르면 그날 전체' : '보기 전용이에요') : (d.can_edit ? '이름 옆 화살표로 하루씩 바로 고쳐요 · 날짜 숫자를 누르면 그날 전체를 한 번에 고쳐요' : '표시 없음 = 풀타임 · 런 = 런치만 · 디 = 디너만 · 취소선 = 휴무')}</span></div>
           ${d.roster.length ? `<div class="dm-who"><span>직원 강조</span>${['전체', ...d.roster.map(p => p.id)].map(id => { const p = d.roster.find(x => x.id === id); return `<button class="${(SH.focus || '전체') === id ? 'on' : ''}" onclick="dmShFocus(${id === '전체' ? 'null' : id})">${p ? `<i style="background:${colorOf(p.id)}"></i>${esc(p.name)}` : '전체'}</button>`; }).join('')}</div>` : ''}
           <div id="sh-view">${SH.view === 'week' ? weekHtml() : monthHtml()}</div>
@@ -769,14 +780,16 @@
   window.dmShCw = w => { SH.cw = w; if (SH.view === 'week') SH.week = w; SH.sel = null; shDraw(); shSeen(); };
   window.dmShFocus = id => { SH.focus = id; shDraw(); };
 
-  // 주간 보기 → 이미지 (휴대폰: 공유 창 / PC: 클립보드 복사 / 그 외: PNG 저장). 직원 강조 상태 그대로 찍힘
+  // 주간 보기·월간 요약 → 이미지 (휴대폰: 공유 창 / PC: 클립보드 복사 / 그 외: PNG 저장). 직원 강조 상태 그대로 찍힘
+  //  연습 모드에서 찍으면 제목에 '예상 시프트 (연습안 · 확정 아님)' 표시 (2026-12-08)
   let SHOT = null;
   function loadH2C(){
     if (window.html2canvas) return Promise.resolve();
     return new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'; sc.onload = ok; sc.onerror = () => no(new Error('이미지 도구를 불러오지 못했어요')); document.head.append(sc); });
   }
   window.dmShShot = async btn => {
-    const src = document.querySelector('#sh-view .dm-week'); if (!src) return;
+    const mon = SH.view === 'month', src = document.querySelector(mon ? '#sh-view .dm-mon2' : '#sh-view .dm-week'); if (!src) return;
+    const prac = !!(SH.d.practice && SH.d.can_edit);
     if (btn) btn.disabled = true;
     const box = document.createElement('div');
     try {
@@ -784,10 +797,20 @@
       const st = ((DM.boot && DM.boot.direct) || []).find(x => String(x.id) === String(DM.cur));
       const [y, m] = SH.ym.split('-'); const fp = SH.focus ? SH.d.roster.find(x => x.id === SH.focus) : null;
       box.style.cssText = 'position:fixed;left:-10000px;top:0;width:1120px;background:#fff;padding:22px;font-family:inherit;color:#2f372a';
-      box.innerHTML = `<div style="font-size:19px;font-weight:700;margin-bottom:4px">${esc(st ? st.name : '')} 시프트</div><div style="font-size:13px;color:#6b7364;margin-bottom:14px">${y}년 ${+m}월 ${SH.week + 1}주차 · ${wkRange(SH.week)}${fp ? ` · ${esc(fp.name)} 강조` : ''}</div>`;
+      if (mon) box.style.width = '1400px';
+      box.innerHTML = `${prac ? '<div style="display:inline-block;font-size:13px;font-weight:700;color:#8a5a00;background:#fff1c2;border:1px solid #f2c14e;border-radius:6px;padding:4px 10px;margin-bottom:8px">🧪 예상 시프트 (연습안 · 확정 아님)</div>' : ''}<div style="font-size:19px;font-weight:700;margin-bottom:4px">${esc(st ? st.name : '')} ${prac ? '예상 ' : ''}시프트</div><div style="font-size:13px;color:#6b7364;margin-bottom:14px">${y}년 ${+m}월${mon ? ' 전체' : ` ${SH.week + 1}주차 · ${wkRange(SH.week)}`}${fp ? ` · ${esc(fp.name)} 강조` : ''}</div>`;
       const cl = src.cloneNode(true);
-      cl.style.gridTemplateColumns = 'repeat(7,minmax(0,1fr))'; cl.style.gap = '6px';
-      cl.querySelectorAll('.dm-col').forEach(c => { c.classList.remove('sel', 'flash'); c.style.display = 'block'; });
+      if (mon) {
+        // 휴대폰 화면(세로 한 줄)에서 찍어도 이미지는 PC처럼 7칸 달력으로
+        const mh = cl.querySelector('.mh'); if (mh) mh.style.display = 'grid';
+        cl.querySelectorAll('.mwh').forEach(e => e.style.display = 'none');
+        cl.querySelectorAll('.mg').forEach(g => { g.style.display = 'grid'; g.style.gridTemplateColumns = 'repeat(7,minmax(0,1fr))'; g.style.gap = '6px'; });
+        cl.querySelectorAll('.mwk').forEach(w => w.style.marginTop = '6px');
+        cl.querySelectorAll('.md2').forEach(c => { c.classList.remove('sel', 'flash'); if (c.classList.contains('empty')) c.style.display = 'block'; });
+      } else {
+        cl.style.gridTemplateColumns = 'repeat(7,minmax(0,1fr))'; cl.style.gap = '6px';
+        cl.querySelectorAll('.dm-col').forEach(c => { c.classList.remove('sel', 'flash'); c.style.display = 'block'; });
+      }
       // 선택창은 글자 배지로 바꿈 (색은 화면 그대로)
       const os = src.querySelectorAll('select'), cs = cl.querySelectorAll('select');
       cs.forEach((el, i) => { const o = os[i], g = getComputedStyle(o), sp = document.createElement('span');
@@ -802,12 +825,12 @@
       const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
       if (!blob) throw new Error('이미지를 만들지 못했어요');
       if (SHOT && SHOT.url) URL.revokeObjectURL(SHOT.url);
-      const name = `시프트_${st ? st.name : ''}_${+m}월${SH.week + 1}주차.png`.replace(/\s+/g, '');
+      const name = `${prac ? '예상' : ''}시프트_${st ? st.name : ''}_${+m}월${mon ? '' : `${SH.week + 1}주차`}.png`.replace(/\s+/g, '');
       SHOT = { blob, url: URL.createObjectURL(blob), file: new File([blob], name, { type: 'image/png' }), name };
       const canShare = !!(navigator.canShare && navigator.canShare({ files: [SHOT.file] })), canCopy = !!(navigator.clipboard && window.ClipboardItem);
       const mobile = matchMedia('(pointer:coarse)').matches;
       modal('이미지로 공유', mobile ? '공유를 누르고 카카오톡을 고르면 단톡방에 바로 보낼 수 있어요.' : '복사한 뒤 카톡 단톡방에서 Ctrl+V로 붙여넣으면 돼요.',
-        `<img src="${SHOT.url}" alt="주간 시프트 이미지" style="width:100%;border:1px solid #dfe3d9;border-radius:8px;display:block">`,
+        `<img src="${SHOT.url}" alt="${mon ? '월간' : '주간'} 시프트 이미지" style="width:100%;border:1px solid #dfe3d9;border-radius:8px;display:block">`,
         `<span style="flex:1"></span>${canShare ? `<button class="dmb ${mobile ? 'pri' : ''}" onclick="dmShShotGo('share')">공유</button>` : ''}${canCopy ? `<button class="dmb ${mobile ? '' : 'pri'}" onclick="dmShShotGo('copy')">이미지 복사</button>` : ''}<button class="dmb" onclick="dmShShotGo('save')">저장</button>`, true);
     } catch (e) { toast('이미지를 만들지 못했어요: ' + errMsg(e)); }
     finally { box.remove(); if (btn) btn.disabled = false; }
