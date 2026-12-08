@@ -202,8 +202,7 @@
   .pm-t tbody tr:not(.pm-g):hover td{background:#fafbf7}
   .pm-soon{margin-left:8px;font-size:10.5px;padding:1px 6px;border-radius:5px;background:#f5efe0;color:#8a6d2b;vertical-align:1px}
   .pm-foot{font-size:11px;color:#a0a796;margin-top:10px;text-align:right}
-  /* 매장 사원에게는 시프트 화면의 휴무 카운터(슈퍼바이저 포함) 숨김 */
-  html.mm-role-staff #sh-body .dm-shlay > div > section:nth-child(2){display:none!important}
+  /* 매장 사원: 시프트 화면 휴무 카운터는 본인 줄만 보임 (서버 shift_counter가 본인 것만 내려줌, 2026-12-08) */
   /* 매장 사원 대시보드: 본사 공지만 (매출·발주·공급 현황 숨김) */
   html.mm-role-staff.mm-on-dash #main > :not(.crumb):not(.page-hero):not(#nt-dash-sec):not(.page-footer){display:none!important}
   html.mm-role-staff.mm-on-dash #nt-dash-sec .sec-n{display:none}
