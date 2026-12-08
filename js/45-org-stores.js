@@ -364,7 +364,8 @@
   function stForm(p){
     const hq = DM.cur === 'hq', adm = ST.d.admin;
     const ranks = hq ? ['팀장','S.V','과장','대리','주임','사원'] : ['점장','부점장','주임','사원','PT'];
-    const work = hq ? `<label class="f2 wide"><span>담당</span><input value="${esc(F.duty)}" placeholder="예: 브랜드 관리, 직영점 지원" oninput="dmF.duty=this.value"></label>` : `
+    const work = hq ? `<label class="f2 wide"><span>담당</span><input value="${esc(F.duty)}" placeholder="예: 브랜드 관리, 직영점 지원" oninput="dmF.duty=this.value"></label>
+      <label class="f2"><span>월 휴무 기준 <em>(슈퍼바이저 휴무 카운터용)</em></span><input type="number" min="0" max="20" placeholder="예: 7" value="${F.off ?? ''}" oninput="dmF.off=this.value===''?null:+this.value"></label><div></div>` : `
       <div class="f2 wide"><span>구분</span><div class="dm-seg">${[['staff','직원'],['pt','파트타이머']].map(([k,t]) => `<button type="button" class="${F.kind === k ? 'on' : ''}" onclick="dmStF('kind','${k}')">${t}</button>`).join('')}</div></div>
       ${F.kind === 'staff'
         ? `<div class="f2 wide"><span>근무 형태</span><div class="dm-seg">${[6,5,4].map(w => `<button type="button" class="${(F.wk || 6) === w ? 'on' : ''}" onclick="dmStF('wk',${w})">주${w}일</button>`).join('')}</div><em class="dm-note2">직원은 출근 요일을 정하지 않아요. 시프트에서 매일 출근으로 채워지고, 쉬는 날만 화살표로 골라요.</em></div>
@@ -424,7 +425,7 @@
     keepName(); if (!F.name || !F.name.trim()) return toast('이름을 입력해 주세요.');
     const hq = DM.cur === 'hq';
     const p = { id:F.id || null, store_id: hq ? null : +DM.cur, kind: hq ? 'hq' : F.kind, name:F.name, rank:F.rank || '', duty:F.duty || '', wk: F.kind === 'staff' ? (F.wk || 6) : null,
-      off: F.kind === 'staff' && F.off != null && F.off !== '' ? F.off : null, days: F.kind === 'pt' ? (F.days || []) : [], slot: F.kind === 'pt' ? F.slot : null,
+      off: (hq || F.kind === 'staff') && F.off != null && F.off !== '' ? F.off : null, days: F.kind === 'pt' ? (F.days || []) : [], slot: F.kind === 'pt' ? F.slot : null,
       start:F.start || '', out:F.out || '', memo:F.memo || '', tel:F.tel || '' };
     if (ST.d.admin) p.hire = { ...F.hire, hours: F.hire.hours === '' ? null : F.hire.hours };
     const PN = F.pin || {}, PI = F.pii || {}, pin = {};
@@ -541,6 +542,7 @@
     const B = document.getElementById('sh-body'); if (!B) return;
     try { SH.d = await rpc('shift_data', { p_store:+DM.cur, p_ym:SH.ym }); }
     catch (e) { B.innerHTML = storeTabs(false, 'dmShPick') + loading('불러오지 못했어요: ' + esc(errMsg(e))); return; }
+    await adjLoad();
     SH.map = {}; SH.d.cells.forEach(([d, s, c]) => { (SH.map[d] = SH.map[d] || {})[s] = c; });
     // 첫 주에 걸친 지난달 날짜(예: 12월 1주차의 11/30 월)도 흐리게 보여주려고 지난달 시프트를 같이 읽어 옴 (보기 전용)
     SH.prev = null;
@@ -580,7 +582,7 @@
           <div class="dm-tools">${d.can_edit ? `${SH.view === 'week' ? `<button class="dmb" onclick="dmShCopy()" ${SH.week >= weeks().length - 1 ? 'disabled' : ''}>이번 주 → 다음 주에 복사</button>` : ''}<button class="dmb" onclick="dmShRefill()">직원 현황 기준으로 다시 채우기</button>` : ''}
             <span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">${flowBtns()}</span></div>
         </section>
-        <section class="card"><div class="dm-sh"><strong>${+m}월 휴무 카운터</strong><small>어느 주를 보고 있어도 한 달 기준 · 기준 근무일: 주6일 = 월요일 휴무, 주5일 = 토·일 휴무 · 런치·디너는 근무 0.5일 · 반휴는 근무 0.5일·휴무 0.5일 · 월차는 근무일로 셈</small></div>${counterHtml()}</section>
+        <section class="card"><div class="dm-sh"><strong>${+m}월 휴무 카운터</strong><small>어느 주를 보고 있어도 한 달 기준 · 기준 근무일: 주6일 = 월요일 휴무, 주5일 = 토·일 휴무 · 런치·디너는 근무 0.5일 · 반휴는 근무 0.5일·휴무 0.5일 · 월차·반차는 근무일로 셈 · 이월 조정은 기준 휴무에 더함</small></div>${counterHtml()}</section>
       </div>
       <aside class="dm-side">
         <section class="card"><div class="dm-sh"><strong>비고 (공유 사항)</strong><small>한 달 공통 · 결정된 내용만</small></div>
@@ -663,14 +665,38 @@
         : wk === 5 ? act.filter(x => wdi(x) < 5).length
         : wk >= 7 ? act.length
         : act.length - Math.round(act.length * (7 - wk) / 7);
-      // 상태는 휴무 기준: 실 휴무(정규 휴무 + 반휴 × 0.5)를 기준 휴무와 비교
-      const offB = base == null ? null : act.length - base, offR = o + h / 2;
-      const df = offB == null ? 0 : Math.round((offR - offB) * 10) / 10;
-      const b = offB == null ? '<span class="na">기준 없음</span>' : df === 0 ? '<span class="dm-chip ok">맞음</span>' : df > 0 ? `<span class="dm-chip warn">휴무 ${df}일 초과</span>` : `<span class="dm-chip lack">휴무 ${-df}일 부족</span>`;
-      return `<tr><td><span class="dm-nm2"><i style="background:${colorOf(p.id)}"></i>${esc(p.name)}</span>${p.from ? ` <small class="na">${esc(p.from)}</small>` : ''}</td><td>${p.kind === 'staff' ? `주${wk}일` : `${daysTxt(p.days)} ${SLOT[p.slot] || ''}`}</td><td class="n">${base ?? '-'}</td><td class="n">${w}${vc || hv ? ` <small class="na">(${[vc ? `월차 ${vc}` : '', hv ? `반차 ${hv}` : ''].filter(Boolean).join(' · ')})</small>` : ''}</td><td class="n">${offB ?? '-'}</td><td class="n">${offR}${h ? ` <small class="na">(반휴 ${h})</small>` : ''}</td><td class="n">${sk || '-'}</td><td>${b}</td></tr>`;
+      // 상태는 휴무 기준: 실 휴무(정규 휴무 + 반휴 × 0.5)를 기준 휴무(+ 이월 조정)와 비교
+      const a = adjOf(p.id), offB0 = base == null ? null : act.length - base;
+      const offB = offB0 == null ? null : offB0 + a.d, offR = o + h / 2, out = Math.round((w - vc - hv / 2) * 10) / 10;
+      const b = stChip(offB, offR);
+      return `<tr><td><span class="dm-nm2"><i style="background:${colorOf(p.id)}"></i>${esc(p.name)}</span>${p.from ? ` <small class="na">${esc(p.from)}</small>` : ''}</td><td>${p.kind === 'staff' ? `주${wk}일` : `${daysTxt(p.days)} ${SLOT[p.slot] || ''}`}</td><td class="n">${base == null ? '-' : base - a.d}</td><td class="n">${w}${vc || hv ? ` <small class="na">(${[vc ? `월차 ${vc}` : '', hv ? `반차 ${hv}` : ''].filter(Boolean).join(' · ')})</small>` : ''}</td><td class="n">${out}</td><td class="n">${offB ?? '-'}${offB != null && a.d ? ` <small class="na">(기본 ${offB0})</small>` : ''}</td><td class="n">${offB0 == null ? '<span class="na">-</span>' : adjCell(p.id, p.name, a)}</td><td class="n">${offR}${h ? ` <small class="na">(반휴 ${h})</small>` : ''}</td><td class="n">${sk || '-'}</td><td>${b}</td></tr>`;
     }).join('');
-    return `<div class="dm-tw"><table class="dm-t"><thead><tr><th>이름</th><th>근무 형태</th><th class="n">기준 근무일</th><th class="n">실 근무일</th><th class="n">기준 휴무</th><th class="n">실 휴무</th><th class="n">병가</th><th>상태</th></tr></thead><tbody>${rows || `<tr><td colspan="8" class="dm-empty">직원 현황에 직원을 먼저 등록해 주세요.</td></tr>`}</tbody></table></div>` + svHtml();
+    return `<div class="dm-tw"><table class="dm-t"><thead><tr><th>이름</th><th>근무 형태</th><th class="n">기준 근무일</th><th class="n">실 근무일</th><th class="n" title="월차·반차를 뺀 실제로 출근해서 일한 날">실 출근</th><th class="n">기준 휴무</th><th class="n" title="지난달 못 쉰 휴무(+)·더 쉰 휴무(−)를 이번 달 기준 휴무에 더해요">이월 조정</th><th class="n">실 휴무</th><th class="n">병가</th><th>상태</th></tr></thead><tbody>${rows || `<tr><td colspan="10" class="dm-empty">직원 현황에 직원을 먼저 등록해 주세요.</td></tr>`}</tbody></table></div>` + svHtml();
   }
+  // 이월 조정: SH.adj = { can, adj:{ staffId:{d, note} }, sv_off:{ hqId: 월 휴무 기준 } } — 본사만 고칠 수 있음
+  const adjOf = id => { const r = SH.adj && SH.adj.adj && SH.adj.adj[id]; return { d: r ? +r.d || 0 : 0, note: r ? r.note || '' : '' }; };
+  const sgn = n => n > 0 ? `+${n}` : `${n}`;
+  const stChip = (offB, offR) => { if (offB == null) return '<span class="na">기준 없음</span>'; const df = Math.round((offR - offB) * 10) / 10;
+    return df === 0 ? '<span class="dm-chip ok">맞음</span>' : df > 0 ? `<span class="dm-chip warn">휴무 ${df}일 초과</span>` : `<span class="dm-chip lack">휴무 ${-df}일 부족</span>`; };
+  function adjCell(id, name, a){
+    const t = a.d ? `<b>${sgn(a.d)}</b>` : '<span class="na">-</span>', tip = a.note ? ` title="${esc(a.note)}"` : '';
+    const note = a.note ? ' <small class="na">📝</small>' : '';
+    return SH.adj && SH.adj.can ? `<button type="button" class="dm-adj" onclick="dmShAdj(${id},'${esc(name).replace(/'/g, '&#39;')}')"${tip}>${t}${note}</button>` : `<span${tip}>${t}${note}</span>`;
+  }
+  window.dmShAdj = (id, name) => {
+    const a = adjOf(id), [y, m] = SH.ym.split('-');
+    modal(`${name} · ${y}년 ${+m}월 이월 조정`, '지난달에 못 쉰 휴무는 + (예: 1), 더 쉰 휴무는 − (예: −0.5)로 넣어요. 이번 달 기준 휴무에 더해져요.',
+      `<label class="f2"><span>조정 일수</span><input id="adj-d" type="number" step="0.5" min="-15" max="15" value="${a.d || ''}" placeholder="예: 1"></label>
+       <label class="f2 wide"><span>사유</span><input id="adj-n" value="${esc(a.note)}" placeholder="예: 11월 휴무 1일 미사용분"></label>`,
+      foot('dmShAdjSave(this,' + id + ')', a.d || a.note ? `<button class="dmb" onclick="dmShAdjSave(this,${id},true)">지우기</button>` : ''));
+  };
+  window.dmShAdjSave = async (btn, id, clear) => {
+    const d = clear ? 0 : +(document.getElementById('adj-d').value || 0), note = clear ? '' : document.getElementById('adj-n').value.trim();
+    if (!Number.isFinite(d) || Math.abs(d) > 15 || Math.round(d * 2) !== d * 2) return toast('조정 일수는 0.5일 단위, ±15일 안으로 넣어 주세요.');
+    await run(btn, () => rpc('shift_adj_save', { p_ym:SH.ym, p_staff:id, p_days:d, p_note:note }), clear ? '이월 조정을 지웠어요.' : '이월 조정을 저장했어요.');
+    await adjLoad(); closeModal(); refreshCounts();
+  };
+  async function adjLoad(){ try { SH.adj = await rpc('shift_adj_data', { p_store:+DM.cur, p_ym:SH.ym }); } catch (e) { SH.adj = null; } }
   // 슈퍼바이저(직급 S.V) 휴무·월차 — 모든 매장 시프트 합산, 같은 날은 하루로 셈 (휴무 > 월차 > 반휴 순)
   function svHtml(){
     const list = (SH.d && SH.d.svs) || []; if (!list.length) return '';
@@ -680,9 +706,11 @@
       (sp.marks || []).forEach(([x, c]) => put(x, c)); // 다른 매장 기록
       if (sp.sup_id) for (let x = 1; x <= dim(SH.ym); x++) put(x, v(x, sp.sup_id)); // 이 매장은 화면 값으로 바로 반영
       let o = 0, vc = 0, h = 0, hv = 0, sk = 0; Object.values(m).forEach(c => { if (c === 'O') o++; else if (c === 'V') vc++; else if (c === 'SK') sk++; else if (c === 'LV' || c === 'DV') hv++; else h++; });
-      return `<tr><td><span class="dm-nm2"><i style="background:#8a8476"></i>${esc(sp.name)}</span>${sp.rank ? ` <small class="na">${esc(sp.rank)}</small>` : ''}</td><td class="n">${o + h / 2}${h ? ` <small class="na">(반휴 ${h})</small>` : ''}</td><td class="n">${vc + hv / 2}${hv ? ` <small class="na">(반차 ${hv})</small>` : ''}</td><td class="n">${sk}</td></tr>`;
+      // 기준 휴무: 본사 명단의 '월 휴무 기준' (예: 김경집 월 7회) + 이월 조정
+      const b0 = SH.adj && SH.adj.sv_off && SH.adj.sv_off[sp.id] != null ? +SH.adj.sv_off[sp.id] : null, a = adjOf(sp.id), offB = b0 == null ? null : b0 + a.d, offR = o + h / 2;
+      return `<tr><td><span class="dm-nm2"><i style="background:#8a8476"></i>${esc(sp.name)}</span>${sp.rank ? ` <small class="na">${esc(sp.rank)}</small>` : ''}</td><td class="n">${offB ?? '-'}${offB != null && a.d ? ` <small class="na">(기본 ${b0})</small>` : ''}</td><td class="n">${b0 == null ? '<span class="na">-</span>' : adjCell(sp.id, sp.name, a)}</td><td class="n">${offR}${h ? ` <small class="na">(반휴 ${h})</small>` : ''}</td><td class="n">${vc + hv / 2}${hv ? ` <small class="na">(반차 ${hv})</small>` : ''}</td><td class="n">${sk}</td><td>${b0 == null ? '<span class="na">기준 없음</span>' : stChip(offB, offR)}</td></tr>`;
     }).join('');
-    return `<div class="dm-sh" style="margin-top:16px"><strong>슈퍼바이저</strong><small>모든 매장 시프트를 합쳐서 셈 · 같은 날 여러 매장에 찍혀 있으면 하루로 셈</small></div><div class="dm-tw"><table class="dm-t"><thead><tr><th>이름</th><th class="n">휴무</th><th class="n">월차</th><th class="n">병가</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    return `<div class="dm-sh" style="margin-top:16px"><strong>슈퍼바이저</strong><small>모든 매장 시프트를 합쳐서 셈 · 같은 날 여러 매장에 찍혀 있으면 하루로 셈 · 기준 휴무는 직원 현황(본사)의 월 휴무 기준</small></div><div class="dm-tw"><table class="dm-t"><thead><tr><th>이름</th><th class="n">기준 휴무</th><th class="n">이월 조정</th><th class="n">실 휴무</th><th class="n">월차</th><th class="n">병가</th><th>상태</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
   function cmtHtml(){
     const d = SH.d, W = weeks();
@@ -769,7 +797,7 @@
     try { await rpc('shift_set', { p_store:+DM.cur, p_day:dstr(x), p_staff:sid, p_code:code }); }
     catch (e) { SH.map[x][sid] = prev; redraw(); refreshCounts(); toast('저장하지 못했어요: ' + errMsg(e)); }
   };
-  function refreshCounts(){ const c = document.querySelector('#sh-body .dm-shlay > div > section:nth-child(2)'); if (c) c.innerHTML = `<div class="dm-sh"><strong>${+SH.ym.slice(5)}월 휴무 카운터</strong><small>어느 주를 보고 있어도 한 달 기준 · 기준 근무일: 주6일 = 월요일 휴무, 주5일 = 토·일 휴무 · 런치·디너는 근무 0.5일 · 반휴는 근무 0.5일·휴무 0.5일 · 월차는 근무일로 셈</small></div>` + counterHtml(); }
+  function refreshCounts(){ const c = document.querySelector('#sh-body .dm-shlay > div > section:nth-child(2)'); if (c) c.innerHTML = `<div class="dm-sh"><strong>${+SH.ym.slice(5)}월 휴무 카운터</strong><small>어느 주를 보고 있어도 한 달 기준 · 기준 근무일: 주6일 = 월요일 휴무, 주5일 = 토·일 휴무 · 런치·디너는 근무 0.5일 · 반휴는 근무 0.5일·휴무 0.5일 · 월차·반차는 근무일로 셈 · 이월 조정은 기준 휴무에 더함</small></div>` + counterHtml(); }
   let DAY = null;
   window.dmShDay = x => {
     SH.sel = x; SH.cw = weekOf(x); document.getElementById('sh-cmt').innerHTML = cmtHtml(); redraw();
@@ -951,6 +979,7 @@
   .na{color:#a7ad9e}
   .dm-chip{display:inline-block;font-size:11px;border-radius:999px;padding:2px 9px;font-weight:600;background:#f0f1ec;color:#4a5244;white-space:nowrap}
   .dm-chip.ok{background:#e3f3e5;color:#2b7a3a}.dm-chip.warn{background:#fdecec;color:#a3262c}.dm-chip.lack{background:#fff1e0;color:#b35c00}.dm-chip.mv{background:#e6eefc;color:#2a56a8}.dm-chip.sup{background:#f3eafa;color:#6b3f93}.dm-chip.hqc{background:#2d3726;color:#fff}
+  .dm-adj{border:1px solid #dfe2d8;background:#fff;border-radius:6px;padding:1px 8px;font:inherit;cursor:pointer;min-width:34px}.dm-adj:hover{background:#f4f5f0}
   .dm-chip.tmp{background:#fff4dc;color:#946200}.dm-chip.sub{background:#e6eefc;color:#2a56a8}
   .dm-stabs{display:inline-flex;gap:4px;background:#f1f2ec;border-radius:10px;padding:4px;margin:0 0 14px;flex-wrap:wrap}
   .dm-stabs button{border:0;background:none;border-radius:7px;padding:7px 16px;font-size:13px;font-weight:600;color:#6b7364;cursor:pointer}
