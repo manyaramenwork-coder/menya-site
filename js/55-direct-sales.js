@@ -3,7 +3,7 @@
    - 매출 메뉴를 가맹점 매출 조회(17-sales, 쌍용·불당 뺌) / 직영점 매출 조회(이 파일)로 나눔
    - 매장: 쌍용점 · 불당점 / 탭: 매출 조회 · 배달 정산
    - 매출 조회: 기간을 골라 일별·월별로 봄
-       쌍용점 = 홀·포장(포스) + 배달 순매출(인프라D 결제금액 + 배민 포장 − 마일리지 차감 전부)
+       쌍용점 = 홀·포장(포스) + 배달 순매출(인프라D 결제금액 + 배민 포장 − 마일리지 차감 전부 + 쿠팡이츠 정산 예정 금액, 2026-12-09)
        불당점 = 홀·포장(포스)만 (배달 자료 연결 안 됨)
    - 배달 정산 탭: 예전 '배달 매출' 화면(54-delivery-sales)을 그대로 탭 안에 그림. 쌍용점 · 관리자·본사만
    - 대시보드 '직영점 매출 조회 →' 는 window.DS_STORE / DS_TAB 를 정해 두고 go('direct-sales')
@@ -84,7 +84,7 @@
         <div class="f"><label>보기 방식</label><div class="seg" id="ds-view">${[['day', '일별'], ['month', '월별']].map(([k, t]) => `<button class="${DS.view === k ? 'on' : ''}" onclick="dsView('${k}')">${t}</button>`).join('')}</div></div>
       </div>
       <div class="s-quick">${[['cur', '이번 달'], ['prev', '지난 달'], ['q3', '최근 3개월'], ['year', '올해']].map(([k, t]) => `<button class="btn ghost" onclick="dsRange('${k}')">${t}</button>`).join('')}</div>
-      <div class="actions"><span class="filter-hint">${ic('info')}${DS.store === 'sv' ? '홀·포장은 포스 순매출, 배달은 인프라D 자료와 배민 포장을 올린 날까지 들어가요.' : '불당점은 포스(홀·포장) 매출만 있어요.'}</span><button class="btn ghost" onclick="dsRange('cur')">${ic('reset')}초기화</button><button class="btn primary" onclick="dsRun()">${ic('search')}조회</button></div>
+      <div class="actions"><span class="filter-hint">${ic('info')}${DS.store === 'sv' ? '홀·포장은 포스 순매출, 배달은 인프라D 자료·배민 포장·쿠팡이츠를 넣은 날까지 들어가요.' : '불당점은 포스(홀·포장) 매출만 있어요.'}</span><button class="btn ghost" onclick="dsRange('cur')">${ic('reset')}초기화</button><button class="btn primary" onclick="dsRun()">${ic('search')}조회</button></div>
     </section><div id="res"><div class="card"><div class="empty">불러오는 중...</div></div></div>`;
     run();
   }
@@ -111,7 +111,7 @@
     if (idx < 0) { res.innerHTML = `<div class="card"><div class="empty">매출 데이터에서 ${name}을 찾지 못했어요.</div></div>`; LAST = null; return; }
     const withDv = code === 'sv';
     // 날짜별로 모음
-    const g = {}, at = d => g[d] || (g[d] = { hall: 0, bills: 0, hasHall: false, n: 0, sales: 0, hasOrd: false, pick: 0, pickN: 0, hasPick: false, fee: 0, hasLed: false });
+    const g = {}, at = d => g[d] || (g[d] = { hall: 0, bills: 0, hasHall: false, n: 0, sales: 0, hasOrd: false, pick: 0, pickN: 0, hasPick: false, fee: 0, hasLed: false, cp: 0, cpN: 0, cpF: 0, hasCp: false });
     let lastHall = '';
     SALES.rows.forEach(r => { if (r[1] !== idx || r[0] < a || r[0] > b) return; const o = at(r[0]); o.hall += r[5]; o.bills += r[2]; o.hasHall = true; if (r[0] > lastHall) lastHall = r[0]; });
     let bal = null;
@@ -121,31 +121,32 @@
       if (x.hasOrders) { o.hasOrd = true; o.sales += x.sales || 0; o.n += x.n || 0; }
       if (x.hasLedger) { o.hasLed = true; o.fee += (x.usedCall || 0) + (x.usedOther || 0); }
       if (x.hasPickup) { o.hasPick = true; o.pick += x.pick || 0; o.pickN += x.pickN || 0; }
+      if (x.hasCp) { const g2 = (x.cpD || 0) + (x.cpP || 0); o.hasCp = true; o.cp += g2; o.cpN += (x.cpDN || 0) + (x.cpPN || 0); o.cpF += g2 - (x.cpDS || 0) - (x.cpPS || 0); }
       if (x.balance != null) bal = { d: x.d, v: x.balance };
     });
-    const net = o => o.sales + o.pick - o.fee;
+    const net = o => o.sales + o.pick + o.cp - o.fee - o.cpF;   // 2026-12-09 쿠팡이츠: 매출액 − 쿠팡 수수료
     const month = DS.view === 'month';
     const groups = {};
     Object.keys(g).forEach(d => {
       const k = month ? d.slice(0, 7) : d, o = g[d];
-      const t = groups[k] || (groups[k] = { hall: 0, bills: 0, hasHall: false, n: 0, sales: 0, hasOrd: false, pick: 0, pickN: 0, hasPick: false, fee: 0, hasLed: false, days: 0 });
-      ['hall', 'bills', 'n', 'sales', 'pick', 'pickN', 'fee'].forEach(f => { t[f] += o[f]; });
-      ['hasHall', 'hasOrd', 'hasPick', 'hasLed'].forEach(f => { t[f] = t[f] || o[f]; });
+      const t = groups[k] || (groups[k] = { hall: 0, bills: 0, hasHall: false, n: 0, sales: 0, hasOrd: false, pick: 0, pickN: 0, hasPick: false, fee: 0, hasLed: false, cp: 0, cpN: 0, cpF: 0, hasCp: false, days: 0 });
+      ['hall', 'bills', 'n', 'sales', 'pick', 'pickN', 'fee', 'cp', 'cpN', 'cpF'].forEach(f => { t[f] += o[f]; });
+      ['hasHall', 'hasOrd', 'hasPick', 'hasLed', 'hasCp'].forEach(f => { t[f] = t[f] || o[f]; });
       t.days++;
     });
     const keys = Object.keys(groups).sort().reverse();
-    const T = Object.values(g).reduce((s, o) => { s.hall += o.hall; s.bills += o.bills; s.n += o.n; s.sales += o.sales; s.pick += o.pick; s.pickN += o.pickN; s.fee += o.fee; return s; }, { hall: 0, bills: 0, n: 0, sales: 0, pick: 0, pickN: 0, fee: 0 });
+    const T = Object.values(g).reduce((s, o) => { s.hall += o.hall; s.bills += o.bills; s.n += o.n; s.sales += o.sales; s.pick += o.pick; s.pickN += o.pickN; s.fee += o.fee; s.cp += o.cp; s.cpN += o.cpN; s.cpF += o.cpF; return s; }, { hall: 0, bills: 0, n: 0, sales: 0, pick: 0, pickN: 0, fee: 0, cp: 0, cpN: 0, cpF: 0 });
     const tNet = net(T), tAll = T.hall + (withDv ? tNet : 0), days = Object.keys(g).length;
     const lab = k => month ? k.replace('-', '년 ') + '월' : `${md(k)} (${dow(k)})`;
     const cell = (on, v, cls = '') => on ? `<td class="n ${cls}">${v}</td>` : '<td class="n na">-</td>';
     let head, body, html;
     if (withDv) {
-      head = [month ? '월' : '날짜', '홀·포장', '영수건수', '배달 건수', '배달 총매출', '배민 포장 건수', '배민 포장', '배달 수수료', '배달 순매출', '합계'];
-      body = keys.map(k => { const o = groups[k]; return [k, o.hall, o.bills, o.n, o.sales, o.pickN, o.pick, -o.fee, net(o), o.hall + net(o)]; });
-      html = `<table class="ds-t"><thead><tr><th>${head[0]}</th><th class="n">홀·포장</th><th class="n">배달 총매출</th><th class="n">배민 포장</th><th class="n">배달 수수료</th><th class="n">배달 순매출</th><th class="n">합계</th></tr></thead><tbody>${keys.map(k => {
-        const o = groups[k], we = !month && /[토일]/.test(dow(k)), anyDv = o.hasOrd || o.hasPick || o.hasLed;
-        return `<tr><td class="${we ? 'ds-we' : ''}">${lab(k)}</td>${cell(o.hasHall, won(o.hall))}${cell(o.hasOrd, `${won(o.sales)}<span class="ds-sub"> · ${o.n}건</span>`)}${cell(o.hasPick, o.pickN ? `${won(o.pick)}<span class="ds-sub"> · ${o.pickN}건</span>` : '0')}${cell(o.hasLed, o.fee ? '−' + won(o.fee) : '0', 'minus')}${cell(anyDv, won(net(o)))}<td class="n"><b>${won(o.hall + net(o))}</b></td></tr>`;
-      }).join('')}</tbody><tfoot><tr><td>합계</td><td class="n">${won(T.hall)}</td><td class="n">${won(T.sales)}</td><td class="n">${won(T.pick)}</td><td class="n">−${won(T.fee)}</td><td class="n">${won(tNet)}</td><td class="n">${won(tAll)}</td></tr></tfoot></table>`;
+      head = [month ? '월' : '날짜', '홀·포장', '영수건수', '배달 건수', '배달 총매출', '배민 포장 건수', '배민 포장', '쿠팡이츠 건수', '쿠팡이츠', '배달 수수료', '배달 순매출', '합계'];
+      body = keys.map(k => { const o = groups[k]; return [k, o.hall, o.bills, o.n, o.sales, o.pickN, o.pick, o.cpN, o.cp, -(o.fee + o.cpF), net(o), o.hall + net(o)]; });
+      html = `<table class="ds-t"><thead><tr><th>${head[0]}</th><th class="n">홀·포장</th><th class="n">배달 총매출</th><th class="n">배민 포장</th><th class="n">쿠팡이츠</th><th class="n">배달 수수료</th><th class="n">배달 순매출</th><th class="n">합계</th></tr></thead><tbody>${keys.map(k => {
+        const o = groups[k], we = !month && /[토일]/.test(dow(k)), anyDv = o.hasOrd || o.hasPick || o.hasLed || o.hasCp;
+        return `<tr><td class="${we ? 'ds-we' : ''}">${lab(k)}</td>${cell(o.hasHall, won(o.hall))}${cell(o.hasOrd, `${won(o.sales)}<span class="ds-sub"> · ${o.n}건</span>`)}${cell(o.hasPick, o.pickN ? `${won(o.pick)}<span class="ds-sub"> · ${o.pickN}건</span>` : '0')}${cell(o.hasCp, o.cpN ? `${won(o.cp)}<span class="ds-sub"> · ${o.cpN}건</span>` : '0')}${cell(o.hasLed || o.hasCp, o.fee + o.cpF ? '−' + won(o.fee + o.cpF) : '0', 'minus')}${cell(anyDv, won(net(o)))}<td class="n"><b>${won(o.hall + net(o))}</b></td></tr>`;
+      }).join('')}</tbody><tfoot><tr><td>합계</td><td class="n">${won(T.hall)}</td><td class="n">${won(T.sales)}</td><td class="n">${won(T.pick)}</td><td class="n">${won(T.cp)}</td><td class="n">−${won(T.fee + T.cpF)}</td><td class="n">${won(tNet)}</td><td class="n">${won(tAll)}</td></tr></tfoot></table>`;
     } else {
       head = [month ? '월' : '날짜', '홀·포장 순매출', '영수건수', '객단가'];
       body = keys.map(k => { const o = groups[k]; return [k, o.hall, o.bills, o.bills ? Math.round(o.hall / o.bills) : 0]; });
@@ -161,15 +162,15 @@
       if (dvErr) cov += ` · 배달 자료를 불러오지 못했어요 (${esc(dvErr)})`;
       else {
         const last = f => Object.keys(g).filter(d => g[d][f]).sort().pop();
-        const lo = last('hasOrd'), ll = last('hasLed'), lp = last('hasPick');
-        cov += ` · 배달 주문 <b>${lo ? md(lo) : '-'}</b> · 적립금 <b>${ll ? md(ll) : '-'}</b> · 배민 포장 <b>${lp ? md(lp) : '-'}</b>까지`;
+        const lo = last('hasOrd'), ll = last('hasLed'), lp = last('hasPick'), lc = last('hasCp');
+        cov += ` · 배달 주문 <b>${lo ? md(lo) : '-'}</b> · 적립금 <b>${ll ? md(ll) : '-'}</b> · 배민 포장 <b>${lp ? md(lp) : '-'}</b> · 쿠팡이츠 <b>${lc ? md(lc) : '-'}</b>까지`;
         if (bal) cov += ` · 마일리지 잔액 <b>${won(bal.v)}</b>원 (${md(bal.d)} 기준)`;
       }
     }
     const tiles = withDv
       ? `<div class="sum period"><div class="k hl"><div class="l">${ic('coin')}${name} 합계</div><div class="v">${won(tAll)}<small>원</small></div><div class="ds-sub">홀·포장 + 배달 순매출</div></div>
         <div class="k"><div class="l">${ic('store')}홀·포장</div><div class="v">${won(T.hall)}<small>원</small></div><div class="ds-sub">영수 ${won(T.bills)}건</div></div>
-        <div class="k"><div class="l">${ic('box')}배달 순매출</div><div class="v">${won(tNet)}<small>원</small></div><div class="ds-sub">배달 ${won(T.sales)} + 배민 포장 ${won(T.pick)} − 수수료 ${won(T.fee)}</div></div>
+        <div class="k"><div class="l">${ic('box')}배달 순매출</div><div class="v">${won(tNet)}<small>원</small></div><div class="ds-sub">배달 ${won(T.sales)} + 배민 포장 ${won(T.pick)}${T.cp ? ` + 쿠팡이츠 ${won(T.cp)}` : ''} − 수수료 ${won(T.fee + T.cpF)}</div></div>
         <div class="k"><div class="l">${ic('clock')}하루 평균</div><div class="v">${days ? won(tAll / days) : 0}<small>원 · ${days}일</small></div></div></div>`
       : `<div class="sum period"><div class="k hl"><div class="l">${ic('coin')}홀·포장 순매출</div><div class="v">${won(T.hall)}<small>원</small></div></div>
         <div class="k"><div class="l">${ic('file')}영수건수</div><div class="v">${won(T.bills)}<small>건</small></div></div>
@@ -178,7 +179,7 @@
     res.innerHTML = `<div class="ds-cov">${cov}</div>${tiles}
       <div class="card"><div class="meta"><div class="left"><strong>${name} ${month ? '월별' : '일별'} 매출</strong><span class="count">${keys.length}${month ? '개월' : '일'}</span></div><button class="btn ghost" onclick="dlCsv('직영점_매출_${name}')">${ic('download')}CSV 다운로드</button></div>
       ${keys.length ? `<div class="tbl-wrap">${html}</div>` : '<div class="empty">이 기간에 들어온 매출이 없어요.</div>'}
-      ${withDv ? '<div class="dv-note">배달 순매출 = 인프라D 결제금액 + 배민 포장 − 마일리지 차감 전부(배달료·부가세·월 관리비 등). 아직 안 올린 날은 - 로 보여요.</div>' : ''}</div>`;
+      ${withDv ? '<div class="dv-note">배달 순매출 = 인프라D 결제금액 + 배민 포장 − 마일리지 차감 전부(배달료·부가세·월 관리비 등) + 쿠팡이츠 매출액 − 쿠팡 수수료(중개 이용료·결제 수수료·배달비·부가세·쿠폰). 아직 안 올린 날은 - 로 보여요.</div>' : ''}</div>`;
   }
 
   window.dsStore = k => { if (k === DS.store) return; DS.store = k; if (k !== 'sv') DS.tab = 'sales'; page(); };
