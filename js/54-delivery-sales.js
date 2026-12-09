@@ -13,6 +13,9 @@
      어사이드(브라우저 AI)가 매일 주소를 열어 넣음: functions/v1/baemin-pickup?key=...&d=11-13:1:11000,...
      이 화면에서 직접 고칠 수도 있고, 어사이드 키를 새로 만들 수 있음(키는 해시만 저장, 만들 때 한 번만 보여 줌)
      배달 매출 = 인프라D 결제금액 + 배민 포장 (메모장 정산과 같은 기준)
+   - 2026-12-09 쿠팡이츠(쿠팡 라이더 배달·포장): 날짜별 배달/포장 건수·매출액·기본 정산 예정 금액(delivery_coupang).
+     어사이드가 같은 키로 functions/v1/coupang-eats?key=...&d=12-08:6:133000:121842:0:0:0 을 열어 넣음
+     쿠팡 수수료 = 매출액 − 정산 예정 금액 (중개 이용료·결제 수수료·배달비·부가세·쿠폰 전부). 순 배달매출에 쿠팡 정산 예정 금액을 더함
    ========================================================== */
 /* ---- 엑셀(xls) 열기 암호(RC4) 풀기: 브라우저 안에서만 ---- */
 const DV_CRYPT = (function(){
@@ -182,7 +185,7 @@ const DV_PARSE = (function(){
   .dv-pw input.need{border-color:var(--brand);box-shadow:0 0 0 3px rgba(198,36,41,.12)}
   .dv-pwhelp{font-size:11px;color:var(--sub)}
   .dv-act{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:14px}
-  .dv-sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 14px}
+  .dv-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}
   .dv-pk{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
   .dv-pk th{text-align:left;font-weight:500;color:var(--sub);font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
   .dv-pk td{padding:5px 8px;border-bottom:1px solid var(--line)}.dv-pk .n{text-align:right}
@@ -323,32 +326,36 @@ const DV_PARSE = (function(){
     const days = D.days || [];
     const sales = days.reduce((s, d) => s + d.sales, 0), used = days.reduce((s, d) => s + d.usedCall + d.usedOther, 0);
     const pick = days.reduce((s, d) => s + (d.pick || 0), 0), pickN = days.reduce((s, d) => s + (d.pickN || 0), 0);
+    const cpG = days.reduce((s, d) => s + cpg(d), 0), cpS = days.reduce((s, d) => s + cps(d), 0), cpN = days.reduce((s, d) => s + cpn(d), 0);
     const other = days.reduce((s, d) => s + d.usedOther, 0), charge = days.reduce((s, d) => s + d.charge, 0);
     const bal = [...days].reverse().find(d => d.balance != null);
     const nav = `<div class="dv-mon"><button class="btn ghost" onclick="dvMonth(-1)" aria-label="이전 달">‹</button><b>${+DV.ym.slice(0, 4)}년 ${+DV.ym.slice(5)}월</b><button class="btn ghost" onclick="dvMonth(1)" aria-label="다음 달">›</button></div>`;
     const rows = days.slice().reverse().map(d => {
-      const fv = d.fee + d.vat, net = d.sales + (d.pick || 0) - d.usedCall;
+      const fv = d.fee + d.vat, base = d.hasOrders && d.hasLedger ? d.sales + (d.pick || 0) - d.usedCall : (!d.hasOrders && !d.hasLedger ? (d.pick || 0) : null);
+      const net = base == null ? null : base + cps(d);
       const ck = !d.hasOrders && !d.hasLedger ? ['ck-no', '-'] : !d.hasOrders ? ['ck-no', '주문 파일 없음'] : !d.hasLedger ? ['ck-no', '적립금 파일 없음'] : fv === d.usedCall ? ['ck-ok', '✓'] : ['ck-bad', `${won(fv - d.usedCall)} 차이`];
       return `<tr class="${d.d === DV.memoDay ? 'dv-on' : ''}"><td><a role="button" tabindex="0" class="dv-dl" onclick="dvMemoGo('${d.d}')" title="정산방 메모 보기">${md(d.d)}</a></td><td class="n">${d.n || '-'}</td><td class="n">${d.hasOrders ? won(d.sales) : '-'}</td>
         <td class="n">${d.hasPickup ? (d.pickN ? `${d.pickN}건 ${won(d.pick)}` : '0') : '-'}</td>
+        <td class="n">${d.hasCp ? (cpn(d) ? `${cpn(d)}건 ${won(cpg(d))}<br><small style="opacity:.7">정산 ${won(cps(d))}</small>` : '0') : '-'}</td>
         <td class="n">${d.cardN ? `${d.cardN}건 ${won(d.card)}` : '-'}</td><td class="n">${d.cashN ? `${d.cashN}건 ${won(d.cash)}` : '-'}</td>
         <td class="n">${d.hasOrders ? won(fv) : '-'}</td><td class="n">${d.hasLedger ? won(d.usedCall) : '-'}</td>
         <td class="n">${d.hasLedger && d.charge ? won(d.charge) : '-'}</td><td class="n">${d.balance != null ? won(d.balance) : '-'}</td>
-        <td class="n"><b>${d.hasOrders && d.hasLedger ? won(net) : (!d.hasOrders && !d.hasLedger && d.pick ? won(d.pick) : '-')}</b></td><td class="${ck[0]}">${ck[1]}</td></tr>`;
+        <td class="n"><b>${net != null && (d.hasOrders || d.pick || d.hasCp) ? won(net) : '-'}</b></td><td class="${ck[0]}">${ck[1]}</td></tr>`;
     }).join('');
     box.innerHTML = `<section class="card">
       <div class="meta"><div class="left"><strong>${STORE_NAME} 배달 매출</strong><span class="count">${D.uploadedAt ? D.uploadedAt + ' 올림' : '올린 기록 없음'}</span>
         <div class="result-sub">주문 ${D.lastOrder ? md(D.lastOrder) : '-'}까지 · 적립금 ${D.lastLedger ? md(D.lastLedger) : '-'}까지 반영</div></div>${nav}</div>
-      <div class="dv-sum"><div><span>배달 (인프라D)</span><b>${won(sales)}</b></div><div><span>배민 포장${pickN ? ` · ${pickN}건` : ''}</span><b>${won(pick)}</b></div><div><span>마일리지 사용</span><b>−${won(used)}</b></div>
-        <div class="hl"><span>순 배달매출</span><b>${won(sales + pick - used)}</b></div><div><span>마일리지 잔액</span><b>${bal ? won(bal.balance) : '-'}</b></div></div>
-      ${days.length ? `<div class="tbl-wrap"><table class="dv-t"><thead><tr><th>날짜</th><th class="n">건수</th><th class="n">매출</th><th class="n">배민 포장</th><th class="n">만나서 카드</th><th class="n">만나서 현금</th><th class="n">배달요금(VAT)</th><th class="n">마일리지 차감</th><th class="n">충전</th><th class="n">잔액</th><th class="n">순 배달</th><th>검산</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">이 달에 올린 배달 자료가 없어요.</div>'}
-      <div class="dv-note">순 배달매출 = 인프라D 결제금액 + 배민 포장 − 적립금 차감 전부. 월 관리비·입금 수수료 등 주문과 상관없는 차감 ${won(other)}원은 날짜별 칸이 아니라 위 합계에서만 빠져요.${charge ? ` 이 달 충전(입금) ${won(charge)}원은 매출·차감과 상관없어요.` : ''}<br>검산: 그날 배달요금+부가세가 적립금에서 빠진 금액과 같으면 ✓예요.</div>
+      <div class="dv-sum"><div><span>배달 (인프라D)</span><b>${won(sales)}</b></div><div><span>배민 포장${pickN ? ` · ${pickN}건` : ''}</span><b>${won(pick)}</b></div><div><span>쿠팡이츠${cpN ? ` · ${cpN}건` : ''}</span><b>${won(cpG)}</b></div><div><span>마일리지 사용</span><b>−${won(used)}</b></div><div><span>쿠팡 수수료</span><b>−${won(cpG - cpS)}</b></div>
+        <div class="hl"><span>순 배달매출</span><b>${won(sales + pick - used + cpS)}</b></div><div><span>마일리지 잔액</span><b>${bal ? won(bal.balance) : '-'}</b></div></div>
+      ${days.length ? `<div class="tbl-wrap"><table class="dv-t"><thead><tr><th>날짜</th><th class="n">건수</th><th class="n">매출</th><th class="n">배민 포장</th><th class="n">쿠팡이츠</th><th class="n">만나서 카드</th><th class="n">만나서 현금</th><th class="n">배달요금(VAT)</th><th class="n">마일리지 차감</th><th class="n">충전</th><th class="n">잔액</th><th class="n">순 배달</th><th>검산</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">이 달에 올린 배달 자료가 없어요.</div>'}
+      <div class="dv-note">순 배달매출 = 인프라D 결제금액 + 배민 포장 − 적립금 차감 전부 + 쿠팡이츠 정산 예정 금액(매출액 − 쿠팡 수수료). 월 관리비·입금 수수료 등 주문과 상관없는 차감 ${won(other)}원은 날짜별 칸이 아니라 위 합계에서만 빠져요.${charge ? ` 이 달 충전(입금) ${won(charge)}원은 매출·차감과 상관없어요.` : ''}<br>검산: 그날 배달요금+부가세가 적립금에서 빠진 금액과 같으면 ✓예요.</div>
     </section>`;
   }
 
   /* ---------- 배민 포장(픽업): 최근 7일 직접 입력 + 어사이드 키 ---------- */
+  const cpg = d => (d.cpD || 0) + (d.cpP || 0), cps = d => (d.cpDS || 0) + (d.cpPS || 0), cpn = d => (d.cpDN || 0) + (d.cpPN || 0);
   const addDays = (d, k) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + k); return x.toISOString().slice(0, 10); };
-  const PK = { days: [], at: '', key: null, info: null };
+  const PK = { days: [], at: '', cpAt: '', key: null, info: null };
   async function loadPick(){
     const box = document.getElementById('dv-pick'); if (!box) return;
     const to = addDays(kst(), -1), from = addDays(to, -6);
@@ -359,8 +366,8 @@ const DV_PARSE = (function(){
       if (error) throw error;
       const by = {}; (data.days || []).forEach(d => { by[d.d] = d; });
       PK.days = []; for (let d = to; d >= from; d = addDays(d, -1)) PK.days.push({ d, x: by[d] || null });
-      PK.at = data.pickupAt || ''; PK.info = ki && ki.data || null;
-      drawPick();
+      PK.at = data.pickupAt || ''; PK.cpAt = data.coupangAt || ''; PK.info = ki && ki.data || null;
+      drawPick(); drawCp();
     } catch (e) { box.innerHTML = `<div class="empty">불러오지 못했어요. ${h(e.message || '')}</div>`; }
   }
   function drawPick(){
@@ -381,6 +388,42 @@ const DV_PARSE = (function(){
         <button class="btn ghost" onclick="dvKeyNew()">${ki ? '키 새로 만들기' : '키 만들기'}</button></div>
       <div id="pk-keybox"></div></section>`;
   }
+  /* ---------- 쿠팡이츠 (2026-12-09): 최근 7일 직접 입력 — 배달/포장 건수·매출액·정산 예정 ---------- */
+  const CPF = [['D', 'c', '배달 건수'], ['D', 'a', '배달 매출액'], ['D', 's', '배달 정산 예정'], ['P', 'c', '포장 건수'], ['P', 'a', '포장 매출액'], ['P', 's', '포장 정산 예정']];
+  const cpVal = (x, k, f) => { const n = k === 'D' ? { c: x.cpDN, a: x.cpD, s: x.cpDS } : { c: x.cpPN, a: x.cpP, s: x.cpPS }; return n[f] || 0; };
+  function drawCp(){
+    const box = document.getElementById('dv-cp'); if (!box) return;
+    const rows = PK.days.map(({ d, x }) => {
+      const has = x && x.hasCp, id = d.slice(5).replace('-', '');
+      const cells = CPF.map(([k, f, lab]) => { const v = has ? cpVal(x, k, f) : ''; return `<td class="n"><input id="cp-${k}${f}-${id}" inputmode="numeric" value="${has ? (f === 'c' ? v : won(v)) : ''}" aria-label="${md(d)} ${lab}"></td>`; }).join('');
+      return `<tr><td>${md(d)}</td>${cells}<td class="src">${has ? h(x.cpSrc || '') : '비어 있음'}</td></tr>`;
+    }).join('');
+    box.innerHTML = `<section class="card"><div class="section-title"><strong>${ic('box')}쿠팡이츠 · ${STORE_NAME}</strong><small>${PK.cpAt ? '마지막 입력 ' + h(PK.cpAt) : '아직 입력 없음'}</small></div>
+      <div class="dv-note" style="margin:0 0 10px">쿠팡 라이더 배달·포장이라 포스·인프라D에 안 잡혀서 따로 넣어요. 쿠팡이츠 사장님 포털 주문별 매출액과 기본 정산 예정 금액 합계예요. 둘의 차이가 쿠팡 수수료(중개 이용료·결제 수수료·배달비·부가세·쿠폰)예요. 어사이드가 매일 넣고(배민 포장과 같은 키), 여기서 직접 고칠 수도 있어요.</div>
+      <div class="tbl-wrap"><table class="dv-pk"><thead><tr><th>날짜</th><th class="n">배달 건수</th><th class="n">배달 매출</th><th class="n">배달 정산</th><th class="n">포장 건수</th><th class="n">포장 매출</th><th class="n">포장 정산</th><th>입력</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="dv-act"><span class="filter-hint" id="cp-hint" style="margin-right:auto"></span><button class="btn primary" id="cp-save" onclick="dvCpSave()">쿠팡이츠 저장</button></div></section>`;
+  }
+  window.dvCpSave = async () => {
+    const hint = document.getElementById('cp-hint'), rows = [];
+    for (const { d } of PK.days) {
+      const id = d.slice(5).replace('-', ''), v = {};
+      let any = false;
+      CPF.forEach(([k, f]) => { const t = document.getElementById(`cp-${k}${f}-${id}`).value.trim(); if (t) any = true; v[k + f] = DV_PARSE.num(t); });
+      if (!any) continue;
+      for (const [k, lab] of [['D', '배달'], ['P', '포장']]) {
+        const c = v[k + 'c'], a = v[k + 'a'], st = v[k + 's'];
+        if ((c === 0) !== (a === 0)) { hint.textContent = `${md(d)} ${lab}: 건수와 매출액이 맞지 않아요`; return; }
+        if (st > a) { hint.textContent = `${md(d)} ${lab}: 정산 예정이 매출액보다 커요`; return; }
+        rows.push({ date: d, kind: k, cnt: c, amount: a, settle: st });
+      }
+    }
+    if (!rows.length) { hint.textContent = '적은 칸이 없어요.'; return; }
+    const btn = document.getElementById('cp-save'); btn.disabled = true;
+    try {
+      const { error } = await window.SB.rpc('delivery_coupang_save', { p_store: STORE, p_rows: rows }); if (error) throw error;
+      toast(`쿠팡이츠 저장했어요 · ${rows.length / 2}일`); window.DV_DASH_AT = 0; await Promise.all([loadPick(), loadMonth()]);
+    } catch (e) { toast('저장하지 못했어요: ' + (e.message || e)); btn.disabled = false; }
+  };
   window.dvPickSave = async () => {
     const hint = document.getElementById('pk-hint'), rows = [];
     for (const { d } of PK.days) {
@@ -402,10 +445,12 @@ const DV_PARSE = (function(){
     try {
       const { data, error } = await window.SB.rpc('pickup_key_rotate'); if (error) throw error;
       const base = (window.MM_CONFIG && MM_CONFIG.url ? MM_CONFIG.url : '') + '/functions/v1/baemin-pickup';
-      const url = `${base}?key=${data}&d=`;
+      const url = `${base}?key=${data}&d=`, cpUrl = `${base.replace('baemin-pickup', 'coupang-eats')}?key=${data}&d=`;
       document.getElementById('pk-keybox').innerHTML = `<div class="dv-keybox"><b>새 키가 만들어졌어요. 이 화면을 벗어나면 다시 볼 수 없으니 지금 어사이드 프롬프트에 넣어 두세요.</b><br>
         주소: <code id="pk-url">${h(url)}</code> <button class="btn ghost" onclick="navigator.clipboard.writeText(document.getElementById('pk-url').textContent).then(()=>toast('복사했어요'))">복사</button><br>
-        d= 뒤에 <code>날짜:건수:금액</code>을 쉼표로 이어 붙여요. 예: <code>11-13:1:11000,11-14:0:0</code></div>`;
+        d= 뒤에 <code>날짜:건수:금액</code>을 쉼표로 이어 붙여요. 예: <code>11-13:1:11000,11-14:0:0</code><br><br>
+        쿠팡이츠 주소(같은 키): <code id="cp-url">${h(cpUrl)}</code> <button class="btn ghost" onclick="navigator.clipboard.writeText(document.getElementById('cp-url').textContent).then(()=>toast('복사했어요'))">복사</button><br>
+        d= 뒤에 <code>날짜:배달건수:배달매출:배달정산:포장건수:포장매출:포장정산</code>. 예: <code>12-08:6:133000:121842:0:0:0</code></div>`;
       const ki = await window.SB.rpc('pickup_key_info'); PK.info = ki.data || PK.info;
       const keyRow = document.querySelector('#dv-pick .dv-key span'); if (keyRow && PK.info) keyRow.textContent = `만든 날 ${PK.info.created || '-'} · 마지막 사용 아직 없음`;
     } catch (e) { toast('키를 만들지 못했어요: ' + (e.message || e)); }
@@ -511,7 +556,7 @@ const DV_PARSE = (function(){
         <div class="dv-files" id="dv-files"></div>
         <div class="dv-act"><span class="filter-hint" id="dv-hint" style="margin-right:auto"></span><button class="btn ghost" onclick="dvClear()">비우기</button><button class="btn primary" id="dv-save" onclick="dvSave()" disabled>저장</button></div>
         <div class="dv-note">암호는 이 브라우저 안에서만 파일을 여는 데 쓰고 저장하거나 서버로 보내지 않아요. 고객 주소·전화·메모와 기사 정보도 서버로 보내지 않아요.</div>
-      </section><div id="dv-pick"></div>`;
+      </section><div id="dv-pick"></div><div id="dv-cp"></div>`;
     if (into) into.innerHTML = body;
     else document.getElementById('main').innerHTML = simpleHero(['매출 관리', '배달 매출'], 'DELIVERY · INFRA D', '배달 매출',
       '인프라D 엑셀(배달접수통계·적립금내역)을 끌어다 놓으면 날짜별 배달 매출과 마일리지 차감이 쌓여요.') + body + pageFoot();
