@@ -14,6 +14,7 @@
        아래: 쌍용점 합계(홀·포장 + 배달 순매출) 한 줄, 어제 한 줄
        배달 전월 대비는 지난달 배달 자료(주문·적립금)가 있을 때만 나옴
        '직영점 매출 조회 →' 로 이동 (55-direct-sales)
+   - 2026-12-09 쿠팡이츠: 배달 순매출에 쿠팡이츠(매출액 − 쿠팡 수수료)를 더함, 배달 내역에 쿠팡이츠 칸, 수수료 칸은 마일리지 + 쿠팡 수수료
    ========================================================== */
 (function(){
   const st = document.createElement('style');
@@ -30,7 +31,7 @@
   .sv-c{font-size:11px;color:var(--sub);line-height:1.7}
   .sv-up{color:#2f7d32;font-weight:600}.sv-dn{color:#c62429;font-weight:600}
   .sv-cap{font-size:11px;color:var(--sub);margin:0 0 8px}
-  .sv-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .sv-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
   .sv-t{background:#f4f5f1;border-radius:10px;padding:11px 13px;min-width:0}
   .sv-t span{display:block;font-size:11px;color:var(--sub)}
   .sv-t b{display:block;font-size:17px;font-variant-numeric:tabular-nums;margin:3px 0 1px;white-space:nowrap}
@@ -83,15 +84,16 @@
     // 배달: 주문·적립금 두 파일이 다 있는 날까지. 배민 포장은 넣은 날까지
     const dDays = (SV_DV && SV_DV.days) || [];
     const both = x => x.hasOrders && x.hasLedger;
-    let dEnd = '', kEnd = '', sales = 0, n = 0, fee = 0, pick = 0, pickN = 0, bal = null, hasPrevD = false;
+    let dEnd = '', kEnd = '', cEnd = '', sales = 0, n = 0, fee = 0, pick = 0, pickN = 0, cp = 0, cpN = 0, cpF = 0, bal = null, hasPrevD = false;
     dDays.forEach(x => {
       if (x.d.slice(0, 7) === pym && both(x)) hasPrevD = true;
       if (x.d.slice(0, 7) !== ym || x.d > today) return;
       if (both(x)) { sales += x.sales || 0; n += x.n || 0; fee += (x.usedCall || 0) + (x.usedOther || 0); if (x.d > dEnd) dEnd = x.d; }
       if (x.hasPickup) { pick += x.pick || 0; pickN += x.pickN || 0; if (x.d > kEnd) kEnd = x.d; }
+      if (x.hasCp) { const g = (x.cpD || 0) + (x.cpP || 0); cp += g; cpN += (x.cpDN || 0) + (x.cpPN || 0); cpF += g - (x.cpDS || 0) - (x.cpPS || 0); if (x.d > cEnd) cEnd = x.d; }
       if (x.balance != null && (!bal || x.d >= bal.d)) bal = { d: x.d, v: x.balance };
     });
-    const dNet = sales + pick - fee, dEndAll = [dEnd, kEnd].sort().pop() || '';
+    const dNet = sales + pick + cp - fee - cpF, dEndAll = [dEnd, kEnd, cEnd].sort().pop() || '';
     // 배달 전월 대비: 지난달 1일 ~ 이번 달 배달이 들어온 날과 같은 날짜까지 (지난달 배달 자료가 있을 때만)
     let dPrev = 0;
     if (hasPrevD && dEnd) {
@@ -101,6 +103,7 @@
         const day = +x.d.slice(8, 10);
         if (both(x) && day <= de) dPrev += (x.sales || 0) - (x.usedCall || 0) - (x.usedOther || 0);
         if (x.hasPickup && day <= ke) dPrev += x.pick || 0;
+        if (x.hasCp && cEnd && day <= +cEnd.slice(8, 10)) dPrev += (x.cpDS || 0) + (x.cpPS || 0);
       });
     }
     // 어제 한 줄
@@ -109,7 +112,8 @@
     if (SV_DV) {
       yParts.push(`배달<b>${xY && xY.hasOrders ? won(xY.sales) : '집계 전'}</b>`);
       yParts.push(`배민 포장<b>${xY && xY.hasPickup ? won(xY.pick) : '집계 전'}</b>`);
-      yParts.push(`수수료<b>${xY && xY.hasLedger ? '−' + won((xY.usedCall || 0) + (xY.usedOther || 0)) : '집계 전'}</b>`);
+      yParts.push(`쿠팡이츠<b>${xY && xY.hasCp ? won((xY.cpD || 0) + (xY.cpP || 0)) : '집계 전'}</b>`);
+      yParts.push(`수수료<b>${xY && xY.hasLedger ? '−' + won((xY.usedCall || 0) + (xY.usedOther || 0) + (xY.hasCp ? (xY.cpD || 0) + (xY.cpP || 0) - (xY.cpDS || 0) - (xY.cpPS || 0) : 0)) : (xY && xY.hasCp ? '−' + won((xY.cpD || 0) + (xY.cpP || 0) - (xY.cpDS || 0) - (xY.cpPS || 0)) : '집계 전')}</b>`);
     }
     const upd = META.salesUpdated ? META.salesUpdated + ' 업데이트' : '';
     const hallCmp = pctHtml(cur, prev, `전월 1~${d}일 대비`);
@@ -118,18 +122,19 @@
     const head = `<div class="sv-note"><b>${esc(stores[SV_IDX])}</b><span>${+ym.slice(5)}월 1~${Math.max(d, dEndAll ? +dEndAll.slice(8, 10) : 0)}일 · 순매출 기준</span>${upd ? `<span>${upd}</span>` : ''}${goLink}</div>`;
     const hallBox = `<div><div class="sv-l">홀·포장</div><div class="sv-v">${won(cur)}<small>원</small></div>
       <div class="sv-c">${hallCmp ? hallCmp + ' · ' : ''}${end ? md(end) + '까지' : '이번 달 집계 전'}</div></div>`;
-    if (!dEnd && !kEnd) {
+    if (!dEnd && !kEnd && !cEnd) {
       return head + `<div class="sv-top">${hallBox}<div><div class="sv-l">배달 순매출</div><div class="sv-v">-</div><div class="sv-c">이번 달 배달 자료를 아직 안 올렸어요</div></div></div>
         <div class="sv-yd"><span>어제 ${md(yd)}(${dow(yd)})</span>${yParts.map(x => `<span>${x}</span>`).join('')}</div>`;
     }
     return head + `<div class="sv-top">${hallBox}
         <div><div class="sv-l">배달 순매출</div><div class="sv-v">${won(dNet)}<small>원</small></div>
-          <div class="sv-c">${dCmp ? dCmp + '<br>' : ''}배달 총매출 + 배민 포장 − 수수료 · ${dEndAll ? md(dEndAll) + '까지' : ''}</div></div></div>
+          <div class="sv-c">${dCmp ? dCmp + '<br>' : ''}배달 총매출 + 배민 포장${cp ? ' + 쿠팡이츠' : ''} − 수수료 · ${dEndAll ? md(dEndAll) + '까지' : ''}</div></div></div>
       <div class="sv-cap">배달 내역</div>
       <div class="sv-tiles">
         <div class="sv-t"><span>배달 총매출</span><b>${won(sales)}</b><em>${n}건${dEnd ? ' · ' + md(dEnd) + '까지' : ''}</em></div>
         <div class="sv-t"><span>배민 포장</span><b>${won(pick)}</b><em>${pickN}건${kEnd ? ' · ' + md(kEnd) + '까지' : ''}</em></div>
-        <div class="sv-t minus"><span>배달 수수료</span><b>${fee ? '−' + won(fee) : '0'}</b><em>마일리지 차감</em></div>
+        ${cEnd ? `<div class="sv-t"><span>쿠팡이츠</span><b>${won(cp)}</b><em>${cpN}건 · ${md(cEnd)}까지</em></div>` : ''}
+        <div class="sv-t minus"><span>배달 수수료</span><b>${fee + cpF ? '−' + won(fee + cpF) : '0'}</b><em>${cEnd ? '마일리지 + 쿠팡 수수료' : '마일리지 차감'}</em></div>
         <div class="sv-t bal"><span>마일리지 잔액</span><b>${bal ? won(bal.v) : '-'}</b><em>${bal ? md(bal.d) + ' 기준' : '기록 없음'}</em></div>
       </div>
       <div class="sv-tot">${esc(stores[SV_IDX])} 합계 <b>${won(cur + dNet)}원</b> (홀·포장 + 배달 순매출)</div>
