@@ -15,7 +15,16 @@
   const CODE_PT = {F:'풀타임', L:'런치', D:'디너', O:'휴무', N:'—'};
   const isPt = p => p && (p.kind === 'pt' || p.kind === 'tmp');
   const cOf = c => c === 'H' ? 'L' : c;
-  const codesOf = (p, cur) => { const m = isPt(p) ? CODE_PT : CODE_ST, ks = Object.keys(m); if (p && p.kind === 'sup' && !ks.includes('N')) ks.push('N'); const c = cOf(cur); if (c && !ks.includes(c)) ks.push(c); return ks.map(k => [k, m[k] || CODE[k]]); };
+  // 겸직(2026-12-12): 겸직 매장에서는 —·출근·런치·디너만 고름 (휴무·월차는 소속 매장에서). x를 주면 '—' 자리에 다른 매장 근무를 보여줌 (예: 불당 근무)
+  const CODE_CC = {N:'—', F:'출근', LW:'런치', DW:'디너'}, CODE_CC_PT = {N:'—', F:'풀타임', L:'런치', D:'디너'};
+  const codesOf = (p, cur, x) => { const m = p && p.cc ? (isPt(p) ? CODE_CC_PT : CODE_CC) : isPt(p) ? CODE_PT : CODE_ST, ks = Object.keys(m); if (p && p.kind === 'sup' && !ks.includes('N')) ks.push('N'); const c = cOf(cur); if (c && !ks.includes(c)) ks.push(c);
+    const xl = x != null && p ? xLab(p, x) : ''; return ks.map(k => [k, k === 'N' && xl ? xl : (m[k] || CODE[k])]); };
+  // 다른 매장에서 그날 일하면 '불당 근무'·'쌍용 디너' 같은 글자 (휴무 카운터 데이터 SH.cn 기준)
+  function xLab(p, x){
+    const C = typeof SH !== 'undefined' && SH.cn, q = C && C.people && C.people.find(z => z.id === p.id); if (!q) return '';
+    const W = { F:'근무', LW:'런치', DW:'디너', L:'런치', D:'디너', H:'런치', LV:'런치', DV:'디너' };
+    return q.cells.filter(([d, s, c]) => d === x && +s !== +DM.cur && W[c]).map(([d, s, c]) => `${String((C.stores || {})[s] || '다른 매장').replace(/점$/, '')} ${W[c]}`).join(' · ');
+  }
   const labOf = (p, c) => { c = cOf(c); return (isPt(p) ? CODE_PT : CODE_ST)[c] || CODE[c] || ''; };
   const COLORS = ['#5b6b4e','#c62429','#2a6fb0','#c08a00','#7a4fa0','#c25a8a','#46708f','#2b8a6e','#8a8476','#b5562b','#3f8f8f','#9a4f6a'];
   const BCOLS = ['#c62429','#8a5a2b','#2a6fb0','#2b8a6e','#7a4fa0','#c08a00'];
@@ -305,7 +314,7 @@
     // 본사: 변동 예정 칩 옆 '고치기' → 같은 창에서 날짜·방식 고치기, 예약 취소 (2026-12-08)
     const mvCell = p => !p.mv ? '' : mvChip(p) + (isHQ() ? ` <button class="dmb sm dm-mvb" onclick="dmStMvEdit(${p.id})" title="예약 날짜 고치기 · 취소">고치기</button>` : '');
     const head = col => `<thead><tr><th class="dm-ord">순서</th><th>이름</th><th>직급</th><th>${col}</th><th>입사일</th><th>변동 예정</th><th class="n">휴무 기준</th><th>연락처</th>${adm ? '<th>입사 서류</th>' : ''}</tr></thead>`;
-    const row = (p, i, a) => `<tr>${ordCell(p, i, a)}<td>${isHQ() ? `<input type="checkbox" class="dm-pick" ${ST.sel.has(p.id) ? 'checked' : ''} onchange="dmStSel(${p.id},this.checked)" aria-label="${esc(p.name)} 선택">` : ''}${nameBtn(p)}${p.memo ? `<small class="dm-memo">${esc(p.memo)}</small>` : ''}</td>
+    const row = (p, i, a) => `<tr>${ordCell(p, i, a)}<td>${isHQ() ? `<input type="checkbox" class="dm-pick" ${ST.sel.has(p.id) ? 'checked' : ''} onchange="dmStSel(${p.id},this.checked)" aria-label="${esc(p.name)} 선택">` : ''}${nameBtn(p)}${(p.cc || []).length ? `<small class="dm-chip mv" style="margin-left:4px">겸직 ${p.cc.map(sName).join('·')}</small>` : ''}${p.memo ? `<small class="dm-memo">${esc(p.memo)}</small>` : ''}</td>
       <td>${esc(p.rank) || '<span class="na">-</span>'}</td>
       <td>${p.kind === 'staff' ? `<span class="dm-wk">주${p.wk || 6}일</span> <small class="na">요일 변동</small>` : `${daysChips(p.days)} <span class="dm-slot s${p.slot || 'F'}">${SLOT[p.slot] || '풀타임'}</span>`}</td>
       <td>${p.start ? fmtD(p.start) : miss}</td><td>${p.mv ? mvCell(p) : p.out ? `<span class="dm-chip warn">${fmtD(p.out)} 퇴사</span>` : ''}</td>
@@ -374,6 +383,9 @@
            <label class="f2"><span>월 휴무 기준 <em>(비우면 자동)</em></span><input type="number" min="0" max="20" placeholder="자동 (${({6:5,5:9,4:13})[F.wk || 6]}일 안팎)" value="${F.off ?? ''}" oninput="dmF.off=this.value===''?null:+this.value"></label><div></div>`
         : `<div class="f2 wide"><span>출근 요일</span><div class="dm-dsel">${WD.map((w, i) => `<button type="button" class="${(F.days || []).includes(i) ? 'on' : ''}" onclick="dmStDay(${i})">${w}</button>`).join('')}</div></div>
            <div class="f2 wide"><span>시간대</span><div class="dm-seg">${Object.entries(SLOT).map(([k,t]) => `<button type="button" class="${F.slot === k ? 'on' : ''}" onclick="dmStF('slot','${k}')">${t}</button>`).join('')}</div><em class="dm-note2">고른 요일에 이 시간대로 시프트가 채워져요. 그날만 바꾸는 건 시프트에서 해요.</em></div>`}`;
+    // 겸직 매장 (2026-12-12): 이 매장 말고도 시프트에 나올 직영점
+    const ccOpts = hq ? [] : (ST.d.stores || []).filter(s => s.id !== +DM.cur);
+    const ccHtml = ccOpts.length ? `<div class="f2 wide"><span>겸직 매장 <em>(여기 말고도 시프트에 나올 매장)</em></span><div class="dm-dsel">${ccOpts.map(s => `<button type="button" class="${(F.cc || []).includes(s.id) ? 'on' : ''}" onclick="dmStCc(${s.id})" style="width:auto;padding:0 12px">${esc(s.name)}</button>`).join('')}</div><em class="dm-note2">겸직 매장 시프트에는 빈칸(—)으로 나와요. 거기에 출근·런치·디너를 넣으면 같은 날 이 매장 칸은 자동으로 비워져요. 휴무·월차는 이 매장(소속)에서 찍어요.</em></div>` : '';
     const H = F.hire, PI = F.pii || {}, PN = F.pin || {}, autoCond = hq ? (F.duty || '본사 근무') : F.kind === 'staff' ? `주${F.wk || 6}일 (요일 변동)` : `${daysTxt(F.days)} ${SLOT[F.slot] || ''}`;
     const hire = adm ? `<div class="dm-hire"><div class="hh">🔒 입사 정보 <small>홈페이지 관리자만 볼 수 있어요</small></div><div class="dm-fg">
       <label class="f2"><span>근무조건</span><input value="${esc(H.cond || '')}" placeholder="${esc(autoCond)}" oninput="dmF.hire.cond=this.value"></label>
@@ -390,7 +402,7 @@
     const body = `<div class="dm-fg">
       <label class="f2"><span>이름</span><input id="st-n" value="${esc(F.name)}" maxlength="12" oninput="dmF.name=this.value"></label>
       ${hq ? `<label class="f2"><span>직급 <em>(직접 입력)</em></span><input id="st-rank" list="st-rank-list" value="${esc(F.rank || '')}" maxlength="12" placeholder="예: 팀장, 실장, 부장" oninput="dmF.rank=this.value.trim()"><datalist id="st-rank-list">${ranks.map(r => `<option value="${r}"></option>`).join('')}</datalist></label>` : `<label class="f2"><span>직급</span><select onchange="dmF.rank=this.value"><option value="">선택</option>${ranks.map(r => `<option ${F.rank === r ? 'selected' : ''}>${r}</option>`).join('')}${F.rank && !ranks.includes(F.rank) ? `<option selected>${esc(F.rank)}</option>` : ''}</select></label>`}
-      ${work}
+      ${work}${ccHtml}
       <label class="f2"><span>입사일</span><input type="date" value="${esc(F.start || '')}" onchange="dmF.start=this.value"></label>
       <label class="f2"><span>퇴사일 <em>(정해지면)</em></span><input type="date" value="${esc(F.out || '')}" onchange="dmF.out=this.value"></label>
       <label class="f2"><span>연락처 <em>🔒 ${hq ? '연락망에서 전 직원에게 보여요' : '본사·매장 관리자만'}</em></span><input type="tel" placeholder="010-0000-0000" value="${esc(mmTel(F.tel || ''))}" oninput="dmF.tel=this.value"></label>
@@ -401,6 +413,7 @@
   }
   const keepName = () => { const n = document.getElementById('st-n'); if (n) F.name = n.value; };
   window.dmStF = (k, v) => { keepName(); F[k] = v; if (k === 'kind' && v === 'staff') { F.wk = F.wk || 6; F.rank = F.rank === 'PT' ? '사원' : F.rank; } if (k === 'kind' && v === 'pt') { F.days = F.days && F.days.length ? F.days : [0,1,2,3,4]; F.slot = F.slot || 'L'; F.rank = F.rank || 'PT'; } stForm(ST.d.list.find(x => x.id === F.id)); };
+  window.dmStCc = id => { keepName(); F.cc = (F.cc || []).includes(id) ? F.cc.filter(x => x !== id) : [...(F.cc || []), id]; stForm(ST.d.list.find(x => x.id === F.id)); };
   window.dmStDay = i => { keepName(); F.days = (F.days || []).includes(i) ? F.days.filter(x => x !== i) : [...(F.days || []), i].sort(); stForm(ST.d.list.find(x => x.id === F.id)); };
   window.dmPiRrn = el => { const d = el.value.replace(/\D/g, '').slice(0, 13); el.value = d.length > 6 ? d.slice(0, 6) + '-' + d.slice(6) : d; F.pin.rrn = el.value; };
   window.dmPiFile = el => {
@@ -439,6 +452,9 @@
     }
     await run(btn, async () => {
       const sid = await rpc('staff_save', { p });
+      // 겸직 매장이 바뀌었으면 저장
+      if (sid && !hq) { const was = ((ST.d.list.find(x => x.id === F.id) || {}).cc || []).map(Number).sort().join(), now = (F.cc || []).map(Number).sort().join();
+        if (was !== now) await rpc('staff_cc_save', { p_staff: sid, p_stores: (F.cc || []).map(Number) }); }
       if (!ST.d.admin || !sid) return;
       if (Object.keys(pin).length) await rpc('staff_pii_save', { p_staff: sid, p: pin });
       const bk = window.SB.storage.from('staff-idcards');
@@ -610,7 +626,7 @@
     if (d.status === 1) return d.can_confirm ? `<button class="dmb" onclick="dmShStatus(0)">수정 요청</button><button class="dmb pri" onclick="dmShStatus(2)">확정</button>` : '<span class="dm-hint">본사 확인을 기다리는 중이에요</span>';
     return d.can_confirm ? `<button class="dmb" onclick="dmShStatus(0)">확정 해제</button>` : '';
   }
-  function optHtml(cur, p){ const c = cOf(cur); return codesOf(p, cur).map(([k, t]) => `<option value="${k}" ${c === k ? 'selected' : ''}>${t}</option>`).join(''); }
+  function optHtml(cur, p, x){ const c = cOf(cur); return codesOf(p, cur, x).map(([k, t]) => `<option value="${k}" ${c === k ? 'selected' : ''}>${t}</option>`).join(''); }
   function weekHtml(){
     const d = SH.d, days = weeks()[SH.week];
     return `<div class="dm-week">${days.map((x, i) => {
@@ -621,7 +637,7 @@
       return `<div class="dm-col ${isWe(x) ? 'we' : ''} ${SH.sel === x ? 'sel' : ''}" id="shc${x}">
         <div class="ch ${i === 5 ? 'sat' : i === 6 ? 'sun' : ''}" onclick="dmShDay(${x})" title="${x}일 전체 수정 · 이 날짜에 댓글"><div class="dd"><b>${x}</b><span>${WD[i]}</span>${hasC ? '<i>💬</i>' : ''}</div>
           <div class="n"><span>런치 <b>${l}</b></span><span>디너 <b>${dn}</b></span></div></div>
-        <div class="sls">${ppl.map(p => { const c = v(x, p.id); return `<div class="sl ${cOf(c)} ${SH.focus === p.id ? 'hl' : ''} ${SH.focus && SH.focus !== p.id ? 'dim' : ''}" style="--pc:${colorOf(p.id)}"><b title="${esc(p.name)}${p.from ? ' (' + esc(p.from) + ')' : ''}">${esc(p.name)}</b>${d.can_edit ? `<select aria-label="${esc(p.name)} ${x}일 근무" onchange="dmShSet(${x},${p.id},this.value)">${optHtml(c, p)}</select>` : `<span class="ro">${labOf(p, c)}</span>`}</div>`; }).join('') || '<div class="dm-ek">근무자 없음</div>'}</div></div>`;
+        <div class="sls">${ppl.map(p => { const c = v(x, p.id); return `<div class="sl ${cOf(c)} ${SH.focus === p.id ? 'hl' : ''} ${SH.focus && SH.focus !== p.id ? 'dim' : ''}" style="--pc:${colorOf(p.id)}"><b title="${esc(p.name)}${p.from ? ' (' + esc(p.from) + (p.cc ? ' 소속 · 겸직' : '') + ')' : ''}">${esc(p.name)}${p.cc ? '<small class="dm-cct">겸</small>' : ''}</b>${d.can_edit ? `<select aria-label="${esc(p.name)} ${x}일 근무" onchange="dmShSet(${x},${p.id},this.value)">${optHtml(c, p, x)}</select>` : `<span class="ro">${labOf(p, c)}</span>`}</div>`; }).join('') || '<div class="dm-ek">근무자 없음</div>'}</div></div>`;
     }).join('')}</div>`;
   }
   // 지난달 날짜 칸 (흐리게 · 보기 전용)
@@ -649,7 +665,7 @@
           else if (c === 'SK') off.push(nm + '<small>(병가)</small>');
           else if (c === 'LV' || c === 'DV') off.push(nm + '<small>(반차)</small>');
           else if ((c === 'L' || c === 'D') && !isPt(p)) off.push(nm + '<small>(반휴)</small>');
-          return `<div class="sl ms ${c}${fc(p)}" style="--pc:${colorOf(p.id)}" onclick="event.stopPropagation()"><b title="${nm}">${nm}</b><select aria-label="${nm} ${x}일 근무" onchange="dmShSet(${x},${p.id},this.value)">${codesOf(p, v(x, p.id)).map(([k, t]) => `<option value="${k}" ${c === k ? 'selected' : ''}>${t.replace('(반휴)', '').replace('만(반차)', '반차')}</option>`).join('')}</select></div>`;
+          return `<div class="sl ms ${c}${fc(p)}" style="--pc:${colorOf(p.id)}" onclick="event.stopPropagation()"><b title="${nm}">${nm}</b><select aria-label="${nm} ${x}일 근무" onchange="dmShSet(${x},${p.id},this.value)">${codesOf(p, v(x, p.id), x).map(([k, t]) => `<option value="${k}" ${c === k ? 'selected' : ''}>${t.replace('(반휴)', '').replace('만(반차)', '반차')}</option>`).join('')}</select></div>`;
         }
         if (c === 'O' || c === 'V' || c === 'SK') { off.push(nm + (c === 'V' ? '<small>(월차)</small>' : c === 'SK' ? '<small>(병가)</small>' : '')); return `<div class="r x${fc(p)}" style="--pc:${colorOf(p.id)}"><b>${nm}</b></div>`; }
         if (c === 'N') return `<div class="r na${fc(p)}"><b>${nm}</b><span>-</span></div>`;
@@ -701,8 +717,25 @@
     const C = cnData(), t = a.d ? `<b>${sgn(a.d)}</b>` : '<span class="na">-</span>', tip = a.note ? ` title="${esc(a.note)}"` : '', note = a.note ? ' <small class="na">📝</small>' : '';
     return C && C.can_adj ? `<button type="button" class="dm-adj" onclick="dmShAdj(${id},'${esc(name)}')"${tip}>${t}${note}</button>` : `<span${tip}>${t}${note}</span>`;
   }
+  // 겸직 인원인지 (이 매장 겸직이거나, 다른 매장에 겸직이 걸려 있음)
+  const ccInv = id => { const r = SH.d && SH.d.roster.find(z => z.id === +id), C = SH.cn, q = C && C.people && C.people.find(z => z.id === +id);
+    return !!((r && r.cc) || (q && q.cc && q.cc.length)); };
+  // 같은 날 여러 매장 칸 → 하루 코드 하나로 (런치 쌍용 + 디너 불당 = 출근 1일, 근무 없으면 휴무·월차·병가)
+  const WK = { F:1, LW:.5, DW:.5, L:.5, D:.5, LV:1, DV:1 };
+  function dayCode(list){
+    if (list.length === 1) return list[0];
+    const cs = list.map(cOf), tot = Math.min(1, cs.reduce((a, c) => a + (WK[c] || 0), 0));
+    if (tot >= 1) return cs.find(c => c === 'LV' || c === 'DV') || 'F';
+    if (tot > 0) return cs.find(c => c === 'L' || c === 'D') || cs.find(c => c === 'LW' || c === 'DW');
+    return ['O', 'V', 'SK'].find(k => cs.includes(k)) || 'N';
+  }
   function personRow(p, all){
-    const cells = p.cells.map(([x, s, c]) => [x, s, +s === +DM.cur ? v(x, p.id) : c]);
+    const by = {};
+    p.cells.forEach(([x, s, c]) => { (by[x] = by[x] || []).push([s, +s === +DM.cur ? v(x, p.id) : c]); });
+    const work = c => !!WK[cOf(c)];
+    // 그날 어느 매장에 있었는지: 근무한 매장, 없으면 소속 매장
+    const cells = Object.keys(by).map(Number).sort((a, b) => a - b).map(x => { const L = by[x], wk = L.find(([s, c]) => work(c)), hm = L.find(([s]) => +s === +p.home) || L[0];
+      return [x, (wk || hm)[0], dayCode(L.map(z => z[1]))]; });
     let w = 0, o = 0, h = 0, vc = 0, hv = 0, sk = 0;
     cells.forEach(([x, s, c0]) => { const c = cOf(c0); if (c === 'F') w++; else if (c === 'LW' || c === 'DW') w += .5; else if (c === 'L' || c === 'D') { w += .5; if (!isPt(p)) h++; } else if (c === 'LV' || c === 'DV') { w++; hv++; } else if (c === 'V') { w++; vc++; } else if (c === 'SK') sk++; else if (c === 'O') o++; });
     const act = cells.map(c => c[0]), wk = p.wk || 6;
@@ -713,7 +746,7 @@
       : wk >= 7 ? act.length
       : act.length - Math.round(act.length * (7 - wk) / 7);
     const a = adjOf(p.id), offB0 = base == null ? null : act.length - base, offB = offB0 == null ? null : offB0 + a.d, offR = o + h / 2;
-    const sg = segHtml(cells, all);
+    const cc = (p.cc || []).filter(s => +s !== +p.home), sg = cc.length ? `<span class="dm-sg">${esc(cnStore(p.home))}</span><span class="dm-sg">겸직 ${cc.map(s => esc(cnStore(s))).join('·')}</span>` : segHtml(cells, all);
     return `<tr><td><span class="dm-nm2"><i style="background:${colorOf(p.id)}"></i>${esc(p.name)}</span>${!all && sg ? `<div class="dm-sgs">${sg}</div>` : ''}</td>${all ? `<td><div class="dm-sgs">${sg}</div></td>` : ''}<td>${p.kind === 'staff' ? `주${wk}일` : `${daysTxt(p.days)} ${SLOT[p.slot] || ''}`}</td><td class="n">${base == null ? '-' : base - a.d}</td><td class="n">${w}${vc || hv ? ` <small class="na">(${[vc ? `월차 ${vc}` : '', hv ? `반차 ${hv}` : ''].filter(Boolean).join(' · ')})</small>` : ''}</td><td class="n">${r1(w - vc - hv / 2)}</td><td class="n">${offB ?? '-'}${offB != null && a.d ? ` <small class="na">(기본 ${offB0})</small>` : ''}</td><td class="n">${offB0 == null ? '<span class="na">-</span>' : adjCell(p.id, p.name, a)}</td><td class="n">${offR}${h ? ` <small class="na">(반휴 ${h})</small>` : ''}</td><td class="n">${sk || '-'}</td><td>${stChip(offB, offR)}</td></tr>`;
   }
   function counterHtml(){
@@ -849,7 +882,7 @@
   function flash(x){ const e = document.getElementById((SH.view === 'week' ? 'shc' : 'shm') + x); if (e) { e.classList.remove('flash'); void e.offsetWidth; e.classList.add('flash'); } }
   window.dmShSet = async (x, sid, code) => {
     const prev = v(x, sid); (SH.map[x] = SH.map[x] || {})[sid] = code; redraw(); refreshCounts();
-    try { await rpc('shift_set', { p_store:+DM.cur, p_day:dstr(x), p_staff:sid, p_code:code }); }
+    try { await rpc('shift_set', { p_store:+DM.cur, p_day:dstr(x), p_staff:sid, p_code:code }); if (ccInv(sid)) { await cnLoad(); refreshCounts(); } }
     catch (e) { SH.map[x][sid] = prev; redraw(); refreshCounts(); toast('저장하지 못했어요: ' + errMsg(e)); }
   };
   function refreshCounts(){ const c = document.querySelector('#sh-body .dm-shlay > div > section:nth-child(2)'); if (c) c.innerHTML = ctrSec(); }
@@ -859,12 +892,13 @@
     if (!SH.d.can_edit) return;
     DAY = { x, map:{} }; SH.d.roster.filter(p => active(p, x)).forEach(p => DAY.map[p.id] = v(x, p.id));
     const draw = () => modal(`${+SH.ym.slice(5)}월 ${x}일 (${WD[wdi(x)]})`, '여기서 고치면 주간 보기와 월간 요약에 같이 반영돼요.',
-      `<div class="dm-day">${SH.d.roster.filter(p => active(p, x)).map(p => `<div class="er"><div class="nm"><i style="background:${colorOf(p.id)}"></i>${esc(p.name)}</div><div class="dm-seg sm">${codesOf(p, DAY.map[p.id]).map(([k, t]) => `<button type="button" class="${cOf(DAY.map[p.id]) === k ? 'on ' + k : ''}" onclick="dmDAY.map[${p.id}]='${k}';dmDAY._d()">${t}</button>`).join('')}</div></div>`).join('') || '<div class="dm-empty">이날 근무할 수 있는 사람이 없어요.</div>'}</div>`,
+      `<div class="dm-day">${SH.d.roster.filter(p => active(p, x)).map(p => `<div class="er"><div class="nm"><i style="background:${colorOf(p.id)}"></i>${esc(p.name)}</div><div class="dm-seg sm">${codesOf(p, DAY.map[p.id], x).map(([k, t]) => `<button type="button" class="${cOf(DAY.map[p.id]) === k ? 'on ' + k : ''}" onclick="dmDAY.map[${p.id}]='${k}';dmDAY._d()">${t}</button>`).join('')}</div></div>`).join('') || '<div class="dm-empty">이날 근무할 수 있는 사람이 없어요.</div>'}</div>`,
       `<button class="dmb" onclick="dmClose();document.getElementById('sh-cin')?.focus()">💬 이 날짜에 댓글</button>${SH.view === 'month' ? `<button class="dmb" onclick="dmClose();dmShGo(${x})">이 주 보기</button>` : ''}<span style="flex:1"></span><button class="dmb" onclick="dmClose()">취소</button><button class="dmb pri" onclick="dmShDaySave(this)">적용</button>`, true);
     DAY._d = draw; window.dmDAY = DAY; draw();
   };
   window.dmShDaySave = async btn => {
     await run(btn, () => rpc('shift_day_set', { p_store:+DM.cur, p_day:dstr(DAY.x), p_map:DAY.map }), `${DAY.x}일 근무를 바꿨어요.`);
+    if (Object.keys(DAY.map).some(ccInv)) cnLoad().then(refreshCounts);
     Object.entries(DAY.map).forEach(([sid, c]) => { (SH.map[DAY.x] = SH.map[DAY.x] || {})[sid] = c; });
     closeModal(); shDraw(); setTimeout(() => flash(DAY.x), 50);
   };
@@ -1034,6 +1068,7 @@
   .na{color:#a7ad9e}
   .dm-chip{display:inline-block;font-size:11px;border-radius:999px;padding:2px 9px;font-weight:600;background:#f0f1ec;color:#4a5244;white-space:nowrap}
   .dm-chip.ok{background:#e3f3e5;color:#2b7a3a}.dm-chip.warn{background:#fdecec;color:#a3262c}.dm-chip.lack{background:#fff1e0;color:#b35c00}.dm-chip.mv{background:#e6eefc;color:#2a56a8}.dm-chip.sup{background:#f3eafa;color:#6b3f93}.dm-chip.hqc{background:#2d3726;color:#fff}
+  .dm-cct{font-size:9.5px;font-weight:700;color:#6b3f93;background:#f3eafa;border-radius:3px;padding:0 3px;margin-left:3px;vertical-align:1px}
   .dm-cvt{display:inline-flex;margin-left:8px;vertical-align:middle}.dm-cvt button{padding:3px 10px;font-size:12px}.dm-sgs{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}.dm-sg{display:inline-block;font-size:11px;padding:0 6px;border-radius:4px;background:#f0f1ec;color:#5c6455;white-space:nowrap}
   .dm-adj{border:1px solid #dfe2d8;background:#fff;border-radius:6px;padding:1px 8px;font:inherit;cursor:pointer;min-width:34px}.dm-adj:hover{background:#f4f5f0}
   .dm-chip.tmp{background:#fff4dc;color:#946200}.dm-chip.sub{background:#e6eefc;color:#2a56a8}
