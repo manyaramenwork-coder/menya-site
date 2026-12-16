@@ -740,20 +740,23 @@
     cells.forEach(([x, s, c0]) => { const c = cOf(c0); if (c === 'F') w++; else if (c === 'LW' || c === 'DW') w += .5; else if (c === 'L' || c === 'D') { w += .5; if (!isPt(p)) h++; } else if (c === 'LV' || c === 'DV') { w++; hv++; } else if (c === 'V') { w++; vc++; } else if (c === 'SK') sk++; else if (c === 'O') o++; });
     const act = cells.map(c => c[0]), wk = p.wk || 6;
     // 기준 근무일: 주6일 = 매주 월요일 휴무, 주5일 = 매주 토·일 휴무 (그달 근무한 모든 매장 날짜로 셈). 직원 현황의 기준 휴무가 있으면 그 값이 우선
-    const base = p.kind !== 'staff' ? null : p.off != null ? act.length - p.off
+    // 7일 미만 근무 후 퇴사(입사~퇴사 7일 미만): 휴무 기준 없음, 근무일만 셈 (2026-12-16)
+    const short = !!(p.start && p.out && (new Date(p.out) - new Date(p.start)) / 864e5 + 1 < 7);
+    const base = p.kind !== 'staff' || short ? null : p.off != null ? act.length - p.off
       : wk === 6 ? act.filter(x => wdi(x) !== 0).length
       : wk === 5 ? act.filter(x => wdi(x) < 5).length
       : wk >= 7 ? act.length
       : act.length - Math.round(act.length * (7 - wk) / 7);
     const a = adjOf(p.id), offB0 = base == null ? null : act.length - base, offB = offB0 == null ? null : offB0 + a.d, offR = o + h / 2;
     const cc = (p.cc || []).filter(s => +s !== +p.home), sg = cc.length ? `<span class="dm-sg">${esc(cnStore(p.home))}</span><span class="dm-sg">겸직 ${cc.map(s => esc(cnStore(s))).join('·')}</span>` : segHtml(cells, all);
-    return `<tr><td><span class="dm-nm2"><i style="background:${colorOf(p.id)}"></i>${esc(p.name)}</span>${!all && sg ? `<div class="dm-sgs">${sg}</div>` : ''}</td>${all ? `<td><div class="dm-sgs">${sg}</div></td>` : ''}<td>${p.kind === 'staff' ? `주${wk}일` : `${daysTxt(p.days)} ${SLOT[p.slot] || ''}`}</td><td class="n">${base == null ? '-' : base - a.d}</td><td class="n">${w}${vc || hv ? ` <small class="na">(${[vc ? `월차 ${vc}` : '', hv ? `반차 ${hv}` : ''].filter(Boolean).join(' · ')})</small>` : ''}</td><td class="n">${r1(w - vc - hv / 2)}</td><td class="n">${offB ?? '-'}${offB != null && a.d ? ` <small class="na">(기본 ${offB0})</small>` : ''}</td><td class="n">${offB0 == null ? '<span class="na">-</span>' : adjCell(p.id, p.name, a)}</td><td class="n">${offR}${h ? ` <small class="na">(반휴 ${h})</small>` : ''}</td><td class="n">${sk || '-'}</td><td>${stChip(offB, offR)}</td></tr>`;
+    return `<tr><td><span class="dm-nm2"><i style="background:${colorOf(p.id)}"></i>${esc(p.name)}</span>${!all && sg ? `<div class="dm-sgs">${sg}</div>` : ''}</td>${all ? `<td><div class="dm-sgs">${sg}</div></td>` : ''}<td>${p.kind === 'staff' ? `주${wk}일` : `${daysTxt(p.days)} ${SLOT[p.slot] || ''}`}</td><td class="n">${base == null ? '-' : base - a.d}</td><td class="n">${w}${vc || hv ? ` <small class="na">(${[vc ? `월차 ${vc}` : '', hv ? `반차 ${hv}` : ''].filter(Boolean).join(' · ')})</small>` : ''}</td><td class="n">${r1(w - vc - hv / 2)}</td><td class="n">${offB ?? '-'}${offB != null && a.d ? ` <small class="na">(기본 ${offB0})</small>` : ''}</td><td class="n">${offB0 == null ? '<span class="na">-</span>' : adjCell(p.id, p.name, a)}</td><td class="n">${offR}${h ? ` <small class="na">(반휴 ${h})</small>` : ''}</td><td class="n">${sk || '-'}</td><td>${short ? '<span class="na" title="입사~퇴사 7일 미만이라 휴무 기준을 두지 않아요">단기 근무</span>' : stChip(offB, offR)}</td></tr>`;
   }
   function counterHtml(){
     const C = cnData();
     if (!C) return '<div class="dm-empty">휴무 카운터를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>';
     const all = SH.cv === 'all' && !C.mine_only, order = SH.d.roster.map(p => p.id);
-    let ps = C.people.filter(p => all || C.mine_only || p.cells.some(c => +c[1] === +DM.cur));
+    const inRoster = id => SH.d.roster.some(r => r.id === id);
+    let ps = C.people.filter(p => all || C.mine_only || (p.cells.some(c => +c[1] === +DM.cur) && inRoster(p.id)));
     if (!all) ps.sort((a, b) => (order.indexOf(a.id) + 1 || 999) - (order.indexOf(b.id) + 1 || 999));
     const rows = ps.map(p => personRow(p, all)).join(''), cols = all ? 11 : 10;
     const empty = C.mine_only ? '내 이름과 같은 직원이 이 달 시프트에 없어요. 워크스페이스 계정 이름과 직원 현황 이름이 같아야 보여요.' : '직원 현황에 직원을 먼저 등록해 주세요.';
