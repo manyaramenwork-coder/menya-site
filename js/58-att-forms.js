@@ -125,7 +125,7 @@
     const ok = e => !attHq(e.name) && (ret || !ATF.out.has(attKey(e.name)));
     const add = (e, d, r) => {
       const f = ATF.forms[fk(e.name, d)], w = attW(e, d), i = r ? dayInfo(r) : {cls:'miss', label:'출퇴근 기록 없음'};
-      if (d === now && !f) return; // 오늘은 아직 퇴근 전일 수 있음
+      if (!f && r && attOpen(e.name, d, r)) return; // 오늘은 아직 퇴근 전일 수 있음
       const bad = i.cls === 'miss';
       if (!bad && !w.m && !f) return;
       const s = bad ? 'need' : f ? 'done' : 'noform';
