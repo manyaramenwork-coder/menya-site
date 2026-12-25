@@ -35,6 +35,7 @@ function showPunch(name, d){
    ${sp ? `<div class="p-span">처음 찍은 시간 ~ 마지막 찍은 시간: <b>${sp.from} ~ ${sp.to}</b> (${hShort(sp.mins)})</div>` : ''}` : `<div class="empty">상세 타각 기록이 없어요. (상세 기록은 ${PUNCH_FROM}부터)</div>`}
    ${w.s.length && w.c && ['admin','hq'].includes(attRole()) ? `<div class="aw-fix">근무 매장 <b>${attStoreTxt(w)}</b>${w.f ? ' (본사가 변경함)' : ' (소속 매장 기준)'}<br>지문 기록이 없는 날이라, 실제와 다르면 바꿀 수 있어요.
      <div class="bt">${ATT_STORES.map(([k,t]) => `<button class="${w.s[0] === k ? 'on' : ''}" aria-pressed="${w.s[0] === k}" onclick="attSetStore('${esc(name)}','${d}',${k})">${t}</button>`).join('')}${w.f ? `<button onclick="attSetStore('${esc(name)}','${d}',null)">원래대로</button>` : ''}</div></div>` : ''}
+   ${typeof atfBox === 'function' ? atfBox(name, d) : ''}
   </div></div>`;
 }
 
