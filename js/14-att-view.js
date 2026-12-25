@@ -1,12 +1,15 @@
 // v3.6 출결관리 보기 개선: 직원별 달력(기본) · 날짜별 · 월 요약
-// 2026-12-25 직영점 공통: 근무 매장(오션 단말기 번호로 구분) · 지원 · 직접 입력 표시
-let ATT_STATE = {view:'cal', emp:null, day:null, store:0}; // store 0 = 전체
+// 2026-12-25 직영점 공통: 근무 매장(오션 단말기 번호로 구분) · 지원 · 직접 입력 표시 / 본사 탭
+let ATT_STATE = {view:'cal', emp:null, day:null, store:0}; // store 0 = 전체, -1 = 본사
+const ATF = {can:false, hq:new Set(), out:new Set(), forms:{}}; // 본사 인원 · 퇴사자 · 정정 신청서 (58-att-forms.js가 채움)
+const attKey = n => String(n || '').replace(/\s/g, '');
+const attHq = n => ATF.hq.has(attKey(n));
 const ATT_STORES = [[1,'쌍용본점','쌍용'],[79,'불당점','불당']];
 const attSN = (id, short) => { const s = ATT_STORES.find(x => x[0] === id); return s ? s[short ? 2 : 1] : '매장 ' + id; };
 const attRole = () => (typeof SESSION !== 'undefined' && SESSION.user && SESSION.user.role) || '';
 const attW = (e, d) => (e && e.w && e.w[d]) || {s:[], h:null};
 const attSup = w => w.h != null && w.s.some(x => x !== w.h);
-const attIn = (e, d) => !ATT_STATE.store || attW(e, d).s.includes(ATT_STATE.store);
+const attIn = (e, d) => { const k = ATT_STATE.store, hq = !!e && attHq(e.name); return !k || (k === -1 ? hq : !hq && attW(e, d).s.includes(k)); };
 const attEmpAll = (m, name) => ((ATT[m] || []).find(e => e.name === name));
 const attStoreTxt = w => w.s.map(x => attSN(x)).join(' → ');
 const attNote = w => [attSup(w) ? '지원' : '', w.m ? '직접 입력' : '', w.f ? '매장 변경됨' : ''].filter(Boolean).join(' · ');
@@ -40,7 +43,7 @@ pageAttendance = function(){
    <section class="card att-bar">
     <div class="att-bar-l"><select id="a-month" aria-label="조회 월">${months.map(m => `<option value="${m}">${m.replace('-','년 ')}월${m===months[0]?' (집계 중)':''}</option>`).join('')}</select>
      <label class="mini-chk"><input type="checkbox" id="a-ret"> 퇴사자 포함</label>
-     ${attRole() === 'staff' ? '' : `<div class="att-tabs st" role="group" aria-label="근무 매장">${[[0,'전체']].concat(ATT_STORES).map(([k,t]) => `<button data-s="${k}" onclick="ATT_STATE.store=${k};drawAtt()">${t}</button>`).join('')}</div>`}</div>
+     ${attRole() === 'staff' ? '' : `<div class="att-tabs st" role="group" aria-label="근무 매장">${[[0,'전체']].concat(ATT_STORES, ['admin','hq'].includes(attRole()) ? [[-1,'본사']] : []).map(([k,t]) => `<button data-s="${k}" onclick="ATT_STATE.store=${k};drawAtt()">${t}</button>`).join('')}</div>`}</div>
     <div class="att-tabs vw" role="tablist">${[['cal','직원별 달력'],['day','날짜별'],['sum','월 요약']].map(([k,t]) => `<button role="tab" data-v="${k}" class="${ATT_STATE.view===k?'on':''}" onclick="ATT_STATE.view='${k}';drawAtt()">${t}</button>`).join('')}</div>
    </section><div id="res"></div>` + pageFoot();
   document.getElementById('a-month').onchange = () => { ATT_STATE.emp = null; ATT_STATE.day = null; drawAtt(); };
@@ -54,8 +57,8 @@ function drawAtt(){
   const [y, mo] = m.split('-').map(Number), nd = new Date(y, mo, 0).getDate();
   const dates = Array.from({length: nd}, (_, i) => `${m}-${String(i+1).padStart(2,'0')}`);
   const res = document.getElementById('res');
-  if (!emps.length){ res.innerHTML = `<div class="card empty">${ATT_STATE.store ? attSN(ATT_STATE.store) + '에서 근무한' : '이 달에는'} 기록이 없어요.</div>`; return; }
-  const stats = e => { let d = 0, mins = 0, miss = 0; Object.values(e.days).forEach(r => { d++; const i = dayInfo(r); if (i.mins != null) mins += i.mins; else miss++; }); return {d, mins, miss, sup:Object.keys(e.days).filter(x => attSup(attW(e, x))).length}; };
+  if (!emps.length){ res.innerHTML = `<div class="card empty">${ATT_STATE.store === -1 ? '이 달에는 본사 인원' : ATT_STATE.store ? attSN(ATT_STATE.store) + '에서 근무한' : '이 달에는'} 기록이 없어요.</div>`; return; }
+  const stats = e => { let d = 0, mins = 0, miss = 0; Object.values(e.days).forEach(r => { d++; const i = dayInfo(r); if (i.mins != null) mins += i.mins; else miss++; }); return {d, mins, miss, hq:attHq(e.name), sup:Object.keys(e.days).filter(x => attSup(attW(e, x))).length}; };
 
   if (ATT_STATE.view === 'cal'){
     if (!ATT_STATE.emp || !emps.find(e => e.name === ATT_STATE.emp)) ATT_STATE.emp = emps[0].name;
@@ -66,9 +69,9 @@ function drawAtt(){
       return `<div class="cal-c ${w===0?'sun':w===6?'sat':''} ${r?i.cls:'off'}"><span class="cal-d">${+d.slice(8)}</span>${r?`<span class="cal-t">${r[0]==='!'?'<b>--:--</b>':r[0]} → ${r[1]==='!'?'<b>--:--</b>':r[1]}</span><span class="cal-h">${i.mins!=null?hShort(i.mins):i.label}</span>${attTags(attW(e, d))}`:''}</div>`;
     }));
     LAST = {head:['날짜','출근','퇴근','근무시간','근무 매장','비고'], body: dates.filter(d => e.days[d]).map(d => { const i = dayInfo(e.days[d]); return [d, e.days[d][0], e.days[d][1], i.mins!=null?hShort(i.mins):'', attStoreTxt(attW(e, d)), [i.label, attNote(attW(e, d))].filter(Boolean).join(' · ')]; })};
-    res.innerHTML = `<div class="emp-chips">${emps.map(x => { const t = stats(x); return `<button class="chip ${x.name===e.name?'on':''}" onclick="ATT_STATE.emp='${esc(x.name)}';drawAtt()"><b>${esc(x.name)}</b><small>${x.own ? attSN(x.own, 1) + ' · ' : ''}${t.d}일${t.sup?` · 지원 ${t.sup}`:''}${t.miss?` · <i>누락 ${t.miss}</i>`:''}</small>${x.status==='퇴사'?'<span class="ret">퇴사</span>':''}</button>`; }).join('')}</div>
+    res.innerHTML = `<div class="emp-chips">${emps.map(x => { const t = stats(x); return `<button class="chip ${x.name===e.name?'on':''}" onclick="ATT_STATE.emp='${esc(x.name)}';drawAtt()"><b>${esc(x.name)}</b><small>${x.own ? attSN(x.own, 1) + ' · ' : ''}${t.d}일${t.sup?` · 지원 ${t.sup}`:''}${t.hq?' · 본사':t.miss?` · <i>누락 ${t.miss}</i>`:''}</small>${x.status==='퇴사'?'<span class="ret">퇴사</span>':''}</button>`; }).join('')}</div>
      <section class="card"><div class="emp-head"><div><h3>${esc(e.name)}</h3><small>${m.replace('-','년 ')}월 출퇴근${e.own ? ' · 소속 ' + attSN(e.own) : ''}</small></div>
-       <div class="emp-k"><span>근무일<b>${s.d}일</b></span><span>총 근무<b>${Math.round(s.mins/60)}시간</b></span><span>하루 평균<b>${s.d-s.miss?hShort(Math.round(s.mins/(s.d-s.miss))):'-'}</b></span><span class="${s.miss?'warn':''}">기록 누락<b>${s.miss}건</b></span>${ATT_STORES.map(([k,t]) => [t, Object.keys(e.days).filter(d => attW(e, d).s.includes(k)).length]).filter(x => x[1]).map(([t,n]) => `<span>${t}<b>${n}일</b></span>`).join('')}</div>
+       <div class="emp-k"><span>근무일<b>${s.d}일</b></span><span>총 근무<b>${Math.round(s.mins/60)}시간</b></span><span>하루 평균<b>${s.d-s.miss?hShort(Math.round(s.mins/(s.d-s.miss))):'-'}</b></span>${s.hq?'':`<span class="${s.miss?'warn':''}">기록 누락<b>${s.miss}건</b></span>`}${ATT_STORES.map(([k,t]) => [t, Object.keys(e.days).filter(d => attW(e, d).s.includes(k)).length]).filter(x => x[1]).map(([t,n]) => `<span>${t}<b>${n}일</b></span>`).join('')}</div>
        <button class="btn ghost" onclick="dlCsv('출결_${esc(e.name)}_${m}')">${ic('download')}CSV</button></div>
       <div class="cal-w">${DOW.map((d,i) => `<span class="${i===0?'sun':i===6?'sat':''}">${d}</span>`).join('')}</div>
       <div class="cal">${cells.join('')}</div>
@@ -85,10 +88,10 @@ function drawAtt(){
   }
   else {
     const st = emps.map(e => ({e, ...stats(e)})), attCnt = (e, k) => Object.keys(e.days).filter(d => attW(e, d).s.includes(k)).length;
-    LAST = {head:['이름','소속','근무일','쌍용본점','불당점','지원','총 근무시간','하루 평균','기록 누락'], body: st.map(s => [s.e.name, s.e.own ? attSN(s.e.own) : '', s.d, ...ATT_STORES.map(x => attCnt(s.e, x[0])), s.sup, hShort(s.mins), s.d-s.miss?hShort(Math.round(s.mins/(s.d-s.miss))):'-', s.miss])};
+    LAST = {head:['이름','소속','근무일','쌍용본점','불당점','지원','총 근무시간','하루 평균','기록 누락'], body: st.map(s => [s.e.name, s.e.own ? attSN(s.e.own) : '', s.d, ...ATT_STORES.map(x => attCnt(s.e, x[0])), s.sup, hShort(s.mins), s.d-s.miss?hShort(Math.round(s.mins/(s.d-s.miss))):'-', s.hq?'-':s.miss])};
     res.innerHTML = `<section class="card"><div class="emp-head"><div><h3>${m.replace('-','년 ')}월 요약</h3><small>이름을 누르면 달력으로 볼 수 있어요</small></div><button class="btn ghost" onclick="dlCsv('출결요약_${m}')">${ic('download')}CSV</button></div>
       <table class="sum-t"><thead><tr><th>이름</th><th class="n">근무일</th><th class="n">쌍용본점</th><th class="n">불당점</th><th class="n">지원</th><th class="n">총 근무시간</th><th class="n">하루 평균</th><th class="n">기록 누락</th></tr></thead><tbody>
-      ${st.map(s => `<tr onclick="ATT_STATE.emp='${esc(s.e.name)}';ATT_STATE.view='cal';drawAtt()"><td><b>${esc(s.e.name)}</b>${s.e.status==='퇴사'?'<span class="ret">퇴사</span>':''}</td><td class="n">${s.d}일</td>${ATT_STORES.map(x => `<td class="n">${attCnt(s.e, x[0]) || '-'}</td>`).join('')}<td class="n">${s.sup || '-'}</td><td class="n">${hShort(s.mins)}</td><td class="n">${s.d-s.miss?hShort(Math.round(s.mins/(s.d-s.miss))):'-'}</td><td class="n ${s.miss?'miss':''}">${s.miss}건</td></tr>`).join('')}
+      ${st.map(s => `<tr onclick="ATT_STATE.emp='${esc(s.e.name)}';ATT_STATE.view='cal';drawAtt()"><td><b>${esc(s.e.name)}</b>${s.e.status==='퇴사'?'<span class="ret">퇴사</span>':''}</td><td class="n">${s.d}일</td>${ATT_STORES.map(x => `<td class="n">${attCnt(s.e, x[0]) || '-'}</td>`).join('')}<td class="n">${s.sup || '-'}</td><td class="n">${hShort(s.mins)}</td><td class="n">${s.d-s.miss?hShort(Math.round(s.mins/(s.d-s.miss))):'-'}</td><td class="n ${s.miss&&!s.hq?'miss':''}">${s.hq?'-':s.miss+'건'}</td></tr>`).join('')}
       </tbody></table></section>`;
   }
 }
