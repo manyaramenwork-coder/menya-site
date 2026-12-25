@@ -27,7 +27,8 @@
       const times = ty => [...new Set(list.filter(p => p.ty === ty).map(p => p.t))].sort();
       const ins = times('출근'), outs = times('퇴근');
       if (!t) {
-        if (isToday) { o.out = null; o.note.push('오늘 집계 중'); }
+        const slip = i && list.some(p => p.ty === '출근' && mins(p.t) - mins(i) >= 180); // 퇴근 때 '출근'을 누름
+        if (isToday && !slip) { o.out = null; o.note.push('오늘 집계 중'); }
         else { o.miss = 1; const w = i ? list.filter(p => p.ty !== '퇴근' && mins(p.t) - mins(i) >= 180).map(p => p) : []; if (w.length) { const z = w[w.length - 1]; o.note.push(`${z.t}에 '${z.ty}'으로 잘못 찍음`.replace("귀'으로", "귀'로")); } }
       }
       if (!i) o.miss = 1;
