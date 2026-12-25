@@ -120,7 +120,7 @@
   const base = pageAttendance;
   pageAttendance = function(){
     base.apply(this, arguments);
-    const bar = document.querySelector('#main .att-bar-l');
-    if (bar && ['admin','hq'].includes(attRole())) bar.insertAdjacentHTML('beforeend', `<button type="button" class="btn ghost" title="고른 달의 매장 직원 전체를 직원별 시트로 받아요" onclick="timecardXlsx(this)">${ic('download')}타임카드 엑셀</button>`);
+    const bar = document.getElementById('a-month');
+    if (bar && ['admin','hq'].includes(attRole())) bar.insertAdjacentHTML('afterend', `<button type="button" class="btn ghost" title="고른 달의 매장 직원 전체를 직원별 시트로 받아요" onclick="timecardXlsx(this)">${ic('download')}타임카드 엑셀</button>`);
   };
 })();
