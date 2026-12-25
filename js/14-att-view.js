@@ -9,7 +9,8 @@ const attSN = (id, short) => { const s = ATT_STORES.find(x => x[0] === id); retu
 const attRole = () => (typeof SESSION !== 'undefined' && SESSION.user && SESSION.user.role) || '';
 const attW = (e, d) => (e && e.w && e.w[d]) || {s:[], h:null};
 const attKst = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-const attOpen = (d, r) => !!r && d === attKst() && r[0] !== '!' && r[1] === '!'; // 오늘 아직 퇴근 전 = 누락 아님
+// 오늘 아직 퇴근 전 = 누락 아님. 단, 출근 3시간 뒤에 '출근'을 또 찍었으면 퇴근을 잘못 누른 것이라 바로 누락
+const attOpen = (n, d, r) => !!r && d === attKst() && r[0] !== '!' && r[1] === '!' && !(PMAP[n + '|' + d] || []).some(p => p.ty === '출근' && toMin(p.t) - toMin(r[0]) >= 180);
 const attSup = w => w.h != null && w.s.some(x => x !== w.h);
 const attIn = (e, d) => { const k = ATT_STATE.store, hq = !!e && attHq(e.name); return !k || (k === -1 ? hq : !hq && attW(e, d).s.includes(k)); };
 const attEmpAll = (m, name) => ((ATT[m] || []).find(e => e.name === name));
@@ -66,14 +67,14 @@ function drawAtt(){
   const dates = Array.from({length: nd}, (_, i) => `${m}-${String(i+1).padStart(2,'0')}`);
   const res = document.getElementById('res');
   if (!emps.length){ res.innerHTML = `<div class="card empty">${ATT_STATE.store === -1 ? '이 달에는 본사 인원' : ATT_STATE.store ? attSN(ATT_STATE.store) + '에서 근무한' : '이 달에는'} 기록이 없어요.</div>`; return; }
-  const missN = e => attHq(e.name) ? 0 : Object.entries(e.days).filter(([d, r]) => dayInfo(r).cls === 'miss' && !attOpen(d, r)).length; // 본사 인원은 세지 않음
+  const missN = e => attHq(e.name) ? 0 : Object.entries(e.days).filter(([d, r]) => dayInfo(r).cls === 'miss' && !attOpen(e.name, d, r)).length; // 본사 인원은 세지 않음
 
   if (ATT_STATE.view === 'cal'){
     if (!ATT_STATE.emp || !emps.find(e => e.name === ATT_STATE.emp)) ATT_STATE.emp = emps[0].name;
     const e = emps.find(x => x.name === ATT_STATE.emp), n = missN(e);
     const first = new Date(y, mo - 1, 1).getDay(), tm = v => v === '!' ? '<b>누락</b>' : v;
     const cells = Array(first).fill('<div class="cal-c blank"></div>').concat(dates.map(d => {
-      const r = e.days[d], w = new Date(d).getDay(), open = attOpen(d, r);
+      const r = e.days[d], w = new Date(d).getDay(), open = attOpen(e.name, d, r);
       return `<div class="cal-c ${w===0?'sun':w===6?'sat':''} ${r?open?'ok':dayInfo(r).cls:'off'}"><span class="cal-d">${+d.slice(8)}</span>${r?`<span class="cal-t">${tm(r[0])}<br>${open?'근무 중':tm(r[1])}</span>${attWhere(attW(e, d))}`:''}</div>`;
     }));
     res.innerHTML = `<div class="emp-chips">${emps.map(x => { const c = missN(x); return `<button class="chip ${x.name===e.name?'on':''}" aria-pressed="${x.name===e.name}" onclick="ATT_STATE.emp='${esc(x.name)}';drawAtt()"><b>${esc(x.name)}</b>${c?`<i aria-label="누락 ${c}건">${c}</i>`:''}</button>`; }).join('')}${attRet()}</div>
@@ -87,6 +88,6 @@ function drawAtt(){
     const d = ATT_STATE.day, list = emps.filter(e => e.days[d]);
     res.innerHTML = `<section class="card"><div class="day-strip">${dates.map(x => { const n = emps.filter(e => e.days[x]).length, w = new Date(x).getDay(); return `<button class="${x===d?'on':''} ${w===0?'sun':w===6?'sat':''}" ${n?'':'disabled'} onclick="ATT_STATE.day='${x}';drawAtt()"><small>${DOW[w]}</small><b>${+x.slice(8)}</b><i>${n||''}</i></button>`; }).join('')}</div>
       <div class="emp-head"><div><h3>${+d.slice(5,7)}월 ${+d.slice(8)}일 (${DOW[new Date(d).getDay()]})</h3><small>출근 ${list.length}명</small></div>${attRet()}</div>
-      <div class="day-list">${list.map(e => { const r = e.days[d], open = attOpen(d, r); return `<div class="day-row ${open?'ok':dayInfo(r).cls}"><b data-n="${esc(e.name)}">${esc(e.name)} ${attWhere(attW(e, d))}</b><span>출근 <em>${r[0]==='!'?'누락':r[0]}</em></span><span>퇴근 <em>${open?'근무 중':r[1]==='!'?'누락':r[1]}</em></span></div>`; }).join('')}</div></section>`;
+      <div class="day-list">${list.map(e => { const r = e.days[d], open = attOpen(e.name, d, r); return `<div class="day-row ${open?'ok':dayInfo(r).cls}"><b data-n="${esc(e.name)}">${esc(e.name)} ${attWhere(attW(e, d))}</b><span>출근 <em>${r[0]==='!'?'누락':r[0]}</em></span><span>퇴근 <em>${open?'근무 중':r[1]==='!'?'누락':r[1]}</em></span></div>`; }).join('')}</div></section>`;
   }
 }
