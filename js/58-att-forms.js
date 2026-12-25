@@ -10,7 +10,7 @@
   const CLIP = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 11-9 9a6 6 0 0 1-8.5-8.5l9-9a4 4 0 0 1 5.7 5.7l-9 9a2 2 0 0 1-2.9-2.9l8.3-8.2"/></svg>';
 
   const st = document.createElement('style'); st.textContent = `
-  .af-clip{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;color:#2a56a8;align-self:flex-start}.af-clip svg{width:13px;height:13px}
+  .af-clip{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;color:#2a56a8;align-self:center}.af-clip svg{width:13px;height:13px}
   .af-box{border-top:1px solid #eceee7;margin-top:12px;padding-top:12px;font-size:12px;color:#5e6a52}
   .af-box>b{display:block;font-size:13px;color:#1f2a18;margin-bottom:8px}.af-in{display:flex;gap:14px;align-items:center}
   .af-th{width:84px;height:112px;border:1px solid #e0e4d8;border-radius:8px;background:#f6f7f3;padding:0;overflow:hidden;flex:none;cursor:zoom-in;font-size:10px;color:#929b86}
@@ -29,8 +29,8 @@
   .af-row:hover{border-color:#e3c4c4;background:#fffaf9}.af-row>div>b{display:block;font-size:13px}.af-row small{font-size:11px;color:#7d8574}
   .af-r{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
   .af-s{font-size:11px;font-weight:700;border-radius:5px;padding:4px 8px;white-space:nowrap}.af-s.need{background:#fdf1f0;color:#c62429}.af-s.noform{background:#ffe7c2;color:#8a4b00}.af-s.done{background:#eaf3de;color:#3b6d11}.af-s.late{background:#c62429;color:#fff}
-  .modal-bg:has(>.p-modal){grid-template-columns:minmax(0,1fr)}.p-modal{max-width:100%;box-sizing:border-box;max-height:calc(100vh - 32px);overflow:auto}
-  @media(max-width:860px){.af-clip span{display:none}.af-row{grid-template-columns:1fr auto}.af-row .af-m{grid-column:1/-1;grid-row:2}.att-bar-l{flex-wrap:wrap}.att-bar .mini-chk{white-space:nowrap}.att-tabs.st{width:100%}.att-tabs.st button,.att-tabs.vw button{padding:9px 4px;white-space:nowrap;font-size:12px}.cal,.cal-w{grid-template-columns:repeat(7,minmax(0,1fr))!important}.cal-c .aw-s{white-space:normal}}`;
+  .modal-bg:has(>.p-modal){grid-template-columns:minmax(0,1fr)}.emp-head .mini-chk{margin-left:auto;font-size:11px;color:#7d8574;white-space:nowrap}.p-modal{max-width:100%;box-sizing:border-box;max-height:calc(100vh - 32px);overflow:auto}
+  @media(max-width:860px){.af-row{grid-template-columns:1fr auto}.af-row .af-m{grid-column:1/-1;grid-row:2}.att-bar-l{flex-wrap:wrap;gap:8px}.att-bar-l .btn{flex:1;padding:8px 6px;min-height:40px;font-size:12px;white-space:nowrap}.att-tabs.st{width:100%}.att-tabs.st button,.att-tabs.vw button{padding:9px 4px;white-space:nowrap;font-size:12px}}`;
   document.head.appendChild(st);
 
   /* ---------- 불러오기 ---------- */
@@ -121,7 +121,7 @@
     return t.toISOString().slice(0, 10);
   }
   function calc(m){
-    const now = today(), ret = document.getElementById('a-ret')?.checked, rows = [], seen = new Set();
+    const now = today(), ret = ATT_STATE.ret, rows = [], seen = new Set();
     const ok = e => !attHq(e.name) && (ret || !ATF.out.has(attKey(e.name)));
     const add = (e, d, r) => {
       const f = ATF.forms[fk(e.name, d)], w = attW(e, d), i = r ? dayInfo(r) : {cls:'miss', label:'출퇴근 기록 없음'};
@@ -151,11 +151,10 @@
     if (!rows.some(r => r.n === FIX.p)) FIX.p = null;
     const by = [...new Set(rows.map(r => r.n))].map(x => { const a = rows.filter(r => r.n === x), e = emps.find(y => y.name === x); return {x, c:a.length, need:a.filter(r => r.s === 'need').length, days:e ? Object.keys(e.days).length : 0}; }).sort((a, b) => b.c - a.c || a.x.localeCompare(b.x, 'ko'));
     const list = rows.filter(r => (FIX.f === 'all' || r.s === FIX.f) && (!FIX.p || r.n === FIX.p));
-    LAST = {head:['날짜','이름','상태','내용','신청서','기한'], body: list.map(r => [r.d, r.n, LB[r.s], r.t, r.f ? '있음' : '없음', r.late ? '기한 지남' : ''])};
     document.getElementById('res').innerHTML = `
-     <section class="card"><div class="emp-head"><div><h3>${m.replace('-','년 ')}월 직원별 누락·정정</h3><small>매장 직원만 세요. 이름을 누르면 그 직원 것만 볼 수 있어요.</small></div></div>
+     <section class="card"><div class="emp-head"><div><h3>${m.replace('-','년 ')}월 직원별 누락·정정</h3><small>매장 직원만 세요. 이름을 누르면 그 직원 것만 볼 수 있어요.</small></div>${attRet()}</div>
       ${by.length ? `<div class="af-pp">${by.map(p => `<button type="button" class="af-p ${FIX.p === p.x ? 'on' : ''}" aria-pressed="${FIX.p === p.x}" data-n="${esc(p.x)}" onclick="atfP(this)"><span><b>${esc(p.x)}</b><small>근무 ${p.days}일${p.need ? ` · 정정 필요 ${p.need}` : ''}${p.c - p.need ? ` · 정정함 ${p.c - p.need}` : ''}</small></span><em>${p.c}건</em></button>`).join('')}</div>` : '<div class="empty">이 달에는 누락·정정이 없어요.</div>'}</section>
-     ${rows.length ? `<section class="card"><div class="emp-head"><div><h3>${FIX.p ? esc(FIX.p) + ' ' : ''}누락·정정 목록</h3><small>오션에서 고치면 다음 수집 때 저절로 바뀌어요.</small></div><button class="btn ghost" style="margin-left:auto" onclick="dlCsv('누락정정_${m}')">${ic('download')}CSV</button></div>
+     ${rows.length ? `<section class="card"><div class="emp-head"><div><h3>${FIX.p ? esc(FIX.p) + ' ' : ''}누락·정정 목록</h3><small>오션에서 고치면 다음 수집 때 저절로 바뀌어요.</small></div></div>
       <div class="af-fl">${[['all','전체',rows.length],['need',LB.need,n('need')],['noform',LB.noform,n('noform')],['done',LB.done,n('done')]].map(([k,t,c]) => `<button type="button" class="chip ${FIX.f === k ? 'on' : ''}" aria-pressed="${FIX.f === k}" onclick="atfF('${k}')">${t} ${c}</button>`).join('')}</div>
       ${list.length ? `<div class="chk-list">${list.map(r => `<div class="af-row" role="button" tabindex="0" data-n="${esc(r.n)}" data-d="${r.d}"><div><b>${esc(r.n)}</b><small>${md(r.d)}</small></div><div class="af-m"><small>${esc(r.t)} · ${r.f ? '신청서 있음' : '신청서 없음'}</small></div><div class="af-r">${r.late ? '<span class="af-s late">기한 지남</span>' : ''}<span class="af-s ${r.s}">${LB[r.s]}</span>${!r.f && ATF.can ? pick(r.n, r.d, CLIP + '올리기') : ''}</div></div>`).join('')}</div>` : '<div class="empty">해당하는 기록이 없어요.</div>'}</section>` : ''}`;
     document.querySelectorAll('.af-row').forEach(r => {
@@ -177,11 +176,10 @@
     const [y, mo] = m.split('-').map(Number), first = new Date(y, mo - 1, 1).getDay(), now = today();
     [...document.querySelectorAll('.cal .cal-c')].slice(first).forEach((c, i) => {
       const d = `${m}-${String(i + 1).padStart(2, '0')}`, f = ATF.forms[fk(name, d)];
-      if (f) c.insertAdjacentHTML('beforeend', `<span class="af-clip" title="정정 신청서 있음">${CLIP}<span>신청서</span></span>`);
+      if (f) c.insertAdjacentHTML('beforeend', `<span class="af-clip" title="정정 신청서 있음">${CLIP}</span>`);
       // 양쪽 다 안 찍은 날도 본사는 눌러서 신청서를 올릴 수 있음
       if (!c.onclick && d <= now && (f || ATF.can)) { c.classList.add('clk'); c.onclick = () => showPunch(name, d); }
     });
-    document.querySelector('.cal-legend')?.insertAdjacentHTML('beforeend', `<span class="af-clip">${CLIP}</span><span>정정 신청서 있음</span>`);
   };
   const pageBase = pageAttendance;
   pageAttendance = function(){
