@@ -27,7 +27,8 @@ function punchChips(list){ return list.map(p => `<span class="pc ${p.ty==='출�
 function showPunch(name, d){
   const list = PMAP[name + '|' + d], iss = punchIssues(list), sp = realSpan(list);
   const raw = PUNCH.filter(p => p[0] === d && p[2] === name).sort((a, b) => a[1].localeCompare(b[1])), w = attW(attEmpAll(d.slice(0, 7), name), d);
-  const one = !list ? '' : !list.some(p => p.ty === '출근') ? '출근' : !list.some(p => p.ty === '퇴근') && d !== attKst() ? '퇴근' : '';
+  const day = (attEmpAll(d.slice(0, 7), name) || {days:{}}).days[d];
+  const one = !list ? '' : !list.some(p => p.ty === '출근') ? '출근' : !list.some(p => p.ty === '퇴근') && !attOpen(name, d, day) ? '퇴근' : '';
   const box = document.getElementById('p-modal') || document.body.appendChild(Object.assign(document.createElement('div'), {id:'p-modal'}));
   box.innerHTML = `<div class="modal-bg" onclick="if(event.target===this)this.parentNode.innerHTML=''"><div class="modal p-modal" role="dialog" aria-label="타각 상세">
    <div class="section-title"><strong>${ic('clock')}${esc(name)} · ${+d.slice(5,7)}월 ${+d.slice(8)}일 (${DOW[new Date(d).getDay()]})</strong><button class="x" onclick="document.getElementById('p-modal').innerHTML=''" aria-label="닫기">${ic('close')}</button></div>
