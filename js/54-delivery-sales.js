@@ -342,7 +342,7 @@ const DV_PARSE = (function(){
       const ck = !d.hasOrders && !d.hasLedger ? ['ck-no', '-'] : !d.hasOrders ? ['ck-no', '주문 파일 없음'] : !d.hasLedger ? ['ck-no', '적립금 파일 없음'] : fv === d.usedCall ? ['ck-ok', '✓'] : ['ck-bad', `${won(fv - d.usedCall)} 차이`];
       return `<tr class="${d.d === DV.memoDay ? 'dv-on' : ''}"><td><a role="button" tabindex="0" class="dv-dl" onclick="dvMemoGo('${d.d}')" title="정산방 메모 보기">${md(d.d)}</a></td><td class="n">${d.n || '-'}</td><td class="n">${d.hasOrders ? won(d.sales) : '-'}</td>
         <td class="n">${d.hasPickup ? (d.pickN ? `${d.pickN}건 ${won(d.pick)}` : '0') : '-'}</td>
-        <td class="n">${d.hasCp ? (cpn(d) ? `${cpn(d)}건 ${won(cpg(d))}<br><small style="opacity:.7">정산 ${won(cps(d))}</small>` : '0') : '-'}</td>
+        <td class="n">${d.hasCp ? (cpn(d) ? `${cpn(d)}건 ${won(cpg(d))}<br><small style="opacity:.7">순매출 ${won(cps(d))}</small>` : '0') : '-'}</td>
         <td class="n">${d.cardN ? `${d.cardN}건 ${won(d.card)}` : '-'}</td><td class="n">${d.cashN ? `${d.cashN}건 ${won(d.cash)}` : '-'}</td>
         <td class="n">${d.hasOrders ? won(fv) : '-'}</td><td class="n">${d.hasLedger ? won(d.usedCall) : '-'}</td>
         <td class="n">${d.hasLedger && d.charge ? won(d.charge) : '-'}</td><td class="n">${d.balance != null ? won(d.balance) : '-'}</td>
@@ -354,7 +354,7 @@ const DV_PARSE = (function(){
       <div class="dv-sum"><div><span>배달 (인프라D)</span><b>${won(sales)}</b></div><div><span>배민 포장${pickN ? ` · ${pickN}건` : ''}</span><b>${won(pick)}</b></div><div><span>쿠팡이츠${cpN ? ` · ${cpN}건` : ''}</span><b>${won(cpG)}</b></div><div><span>마일리지 사용</span><b>−${won(used)}</b></div><div><span>쿠팡 수수료</span><b>−${won(cpG - cpS)}</b></div>
         <div class="hl"><span>순 배달매출</span><b>${won(sales + pick - used + cpS)}</b></div><div><span>마일리지 잔액</span><b>${bal ? won(bal.balance) : '-'}</b></div></div>
       ${days.length ? `<div class="tbl-wrap"><table class="dv-t"><thead><tr><th>날짜</th><th class="n">건수</th><th class="n">매출</th><th class="n">배민 포장</th><th class="n">쿠팡이츠</th><th class="n">만나서 카드</th><th class="n">만나서 현금</th><th class="n">배달요금(VAT)</th><th class="n">마일리지 차감</th><th class="n">충전</th><th class="n">잔액</th><th class="n">순 배달</th><th>검산</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">이 달에 올린 배달 자료가 없어요.</div>'}
-      <div class="dv-note">순 배달매출 = 인프라D 결제금액 + 배민 포장 − 적립금 차감 전부 + 쿠팡이츠 정산 예정 금액(매출액 − 쿠팡 수수료). 월 관리비·입금 수수료 등 주문과 상관없는 차감 ${won(other)}원은 날짜별 칸이 아니라 위 합계에서만 빠져요.${charge ? ` 이 달 충전(입금) ${won(charge)}원은 매출·차감과 상관없어요.` : ''}<br>검산: 그날 배달요금+부가세가 적립금에서 빠진 금액과 같으면 ✓예요.</div>
+      <div class="dv-note">순 배달매출 = 인프라D 결제금액 + 배민 포장 − 적립금 차감 전부 + 쿠팡 순매출(매출액 − 배달요금·수수료). 월 관리비·입금 수수료 등 주문과 상관없는 차감 ${won(other)}원은 날짜별 칸이 아니라 위 합계에서만 빠져요.${charge ? ` 이 달 충전(입금) ${won(charge)}원은 매출·차감과 상관없어요.` : ''}<br>검산: 그날 배달요금+부가세가 적립금에서 빠진 금액과 같으면 ✓예요.</div>
     </section>`;
   }
 
@@ -554,15 +554,16 @@ const DV_PARSE = (function(){
         <div class="dm-head"><b>${kd(day)} · 쿠팡이츠</b><button class="btn ghost" onclick="dvCpMemoCopy()">${ic('file')}쿠팡 메모 복사</button></div>
         <div class="dm-line"></div>
         ${x.hasCp ? `${r(`쿠팡이츠 ${m.cpN}건 매출`, won(m.cp) + '원', 1)}${x.cpPN ? r('(배달 · 포장)', `${x.cpDN || 0}건 ${won(x.cpD)} · ${x.cpPN}건 ${won(x.cpP)}원`) : ''}
-        ${gap}${cpFeeRows(m, '')}<div class="dm-src">${m.cpDl == null ? '배달요금을 아직 못 읽은 날이라 합쳐서 보여요' : '배달요금은 부가세 뺀 금액 · 수수료는 결제·중개 이용료와 부가세 등'}</div>${r('정산 예정', won(m.cp - m.cpF) + '원')}` : '<div class="dm-src">이날 쿠팡이츠 자료가 아직 없어요.</div>'}
+        ${gap}${cpFeeRows(m, '')}<div class="dm-src">${m.cpDl == null ? '배달요금을 아직 못 읽은 날이라 합쳐서 보여요' : '배달요금은 부가세 뺀 금액 · 수수료는 결제·중개 이용료와 부가세 등'}</div>` : '<div class="dm-src">이날 쿠팡이츠 자료가 아직 없어요.</div>'}
         <div class="dm-line"></div>
-        ${r('총 매출액', won(m.cumC) + '원', 1)}${r('총 배달요금 사용', m.cumD == null ? '-' : won(m.cumD) + '원')}${r('총 수수료 사용', m.cumD == null ? '-' : won(m.cumF - m.cumD) + '원')}${r('총 정산 예정', won(m.cumC - m.cumF) + '원')}
+        ${r('총 매출액', won(m.cumC) + '원', 1)}${r('총 배달요금 사용', m.cumD == null ? '-' : won(m.cumD) + '원')}${r('총 수수료 사용', m.cumD == null ? '-' : won(m.cumF - m.cumD) + '원')}
+        ${x.hasCp ? `<div class="dm-src" style="margin-top:10px">참고 (메모에는 안 들어가요)<br>쿠팡 순매출 · 이날 <b>${won(m.cp - m.cpF)}원</b> · ${+day.slice(5, 7)}월 누적 <b>${won(m.cumC - m.cumF)}원</b></div>` : ''}
       </div>`;
     }
     box.innerHTML = `<section class="card"><div class="section-title"><strong>${ic('file')}정산방 메모 · ${STORE_NAME}</strong>
       <span class="dm-nav"><button class="btn ghost" onclick="dvMemoStep(-1)" aria-label="이전 날">‹</button><button class="btn ghost" onclick="dvMemoStep(1)" aria-label="다음 날">›</button></span></div>
       <div class="dm-mode" role="group" aria-label="쿠팡이츠 메모 방식"><button class="btn ghost ${merge ? '' : 'on'}" aria-pressed="${!merge}" onclick="dvMemoMode('split')">쿠팡 따로</button><button class="btn ghost ${merge ? 'on' : ''}" aria-pressed="${merge}" onclick="dvMemoMode('merge')">하나로 합치기</button></div>
-      ${card}<div class="dv-note">매장 메모장 정산과 같은 틀이에요. 카드·현금은 손님 결제 방법 기준(선결제·만나서 카드 = 카드, 만나서 현금 = 현금)이고 배민오더${merge ? '·쿠팡이츠' : ''}는 따로라 카드 + 현금 + 배민오더${merge ? ' + 쿠팡이츠' : ''} = 매출이에요.${merge ? '' : ' 쿠팡이츠는 아래 따로 된 카드예요(매장 쿠팡이츠 메모장과 같은 틀, 배달요금 + 쿠팡 수수료 = 매출액 − 정산 예정).'} 총 매출액·총 마일리지 사용은 ${+DV.ym.slice(5)}월 1일부터 그날까지예요. 노란 표시는 배달요금 말고 마일리지에서 빠진 돈이라 정산방과 차이 날 수 있는 곳이에요.</div></section>`;
+      ${card}<div class="dv-note">매장 메모장 정산과 같은 틀이에요. 카드·현금은 손님 결제 방법 기준(선결제·만나서 카드 = 카드, 만나서 현금 = 현금)이고 배민오더${merge ? '·쿠팡이츠' : ''}는 따로라 카드 + 현금 + 배민오더${merge ? ' + 쿠팡이츠' : ''} = 매출이에요.${merge ? '' : ' 쿠팡이츠는 아래 따로 된 카드예요(매장 쿠팡이츠 메모장과 같은 틀, 매출 − 배달요금 − 쿠팡 수수료 = 쿠팡 순매출).'} 총 매출액·총 마일리지 사용은 ${+DV.ym.slice(5)}월 1일부터 그날까지예요. 노란 표시는 배달요금 말고 마일리지에서 빠진 돈이라 정산방과 차이 날 수 있는 곳이에요.</div></section>`;
   }
   window.dvMemoGo = d => { DV.memoDay = d; drawMemo(); document.querySelectorAll('#dv-month tr').forEach(tr => tr.classList.toggle('dv-on', !!tr.querySelector(`[onclick*="${d}"]`))); const b = document.getElementById('dv-memo'); if (b) { const r = b.getBoundingClientRect(); if (r.bottom < 80 || r.top > innerHeight) b.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } };
   window.dvMemoStep = k => {
