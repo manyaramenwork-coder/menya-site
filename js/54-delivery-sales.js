@@ -17,7 +17,7 @@
      어사이드가 같은 키로 functions/v1/coupang-eats?key=...&d=12-08:6:133000:121842:0:0:0 을 열어 넣음
      쿠팡 수수료 = 매출액 − 정산 예정 금액 (중개 이용료·결제 수수료·배달비·부가세·쿠폰 전부). 순 배달매출에 쿠팡 정산 예정 금액을 더함
      2026-12-28 배달요금(부가세 포함, dlv → cpDl)을 따로 받음: 주소 끝에 8번째 칸. 메모의 쿠팡 수수료 = 매출액 − 정산 예정 − 배달요금. 배달요금이 없는 날은 예전처럼 합쳐서 표시
-     2026-12-28 매장 메모와 맞춰 배달요금은 부가세 뺀 금액(건당 3,000원)으로 보여 주고, 부가세는 쿠팡 수수료에 넣음. '총 배달요금 사용' 추가 (못 읽은 날이 끼면 -)
+     2026-12-28 매장 메모와 맞춰 배달요금은 부가세 뺀 금액(건당 3,000원)으로 보여 주고, 부가세는 쿠팡 수수료에 넣음. '총 배달요금 사용'·'총 수수료 사용' 추가 (못 읽은 날이 끼면 -)
      정산방 메모: '따로'(매장 쿠팡이츠 메모장과 같은 틀로 카드 하나 더) / '합치기'(기존 메모에 쿠팡 줄 넣고 매출·총 매출액에 더함) 전환해서 비교
    ========================================================== */
 /* ---- 엑셀(xls) 열기 암호(RC4) 풀기: 브라우저 안에서만 ---- */
@@ -517,7 +517,7 @@ const DV_PARSE = (function(){
     L.push(kd(day), '-----------------------------------');
     L.push(`쿠팡이츠 ${m.cpN}건 매출: ${won(m.cp)}원`);
     if (x.cpPN) L.push(`(배달 ${x.cpDN || 0}건 ${won(x.cpD)}원 · 포장 ${x.cpPN}건 ${won(x.cpP)}원)`);
-    L.push('', ...cpFeeLines(m, ''), '', `총 매출액: ${won(m.cumC)}원`, `총 배달요금 사용: ${m.cumD == null ? '-' : won(m.cumD) + '원'}`);
+    L.push('', ...cpFeeLines(m, ''), '', `총 매출액: ${won(m.cumC)}원`, `총 배달요금 사용: ${m.cumD == null ? '-' : won(m.cumD) + '원'}`, `총 수수료 사용: ${m.cumD == null ? '-' : won(m.cumF - m.cumD) + '원'}`);
     return L.join('\n');
   }
   const MODE_KEY = 'mm_dv_memo_mode';
@@ -556,7 +556,7 @@ const DV_PARSE = (function(){
         ${x.hasCp ? `${r(`쿠팡이츠 ${m.cpN}건 매출`, won(m.cp) + '원', 1)}${x.cpPN ? r('(배달 · 포장)', `${x.cpDN || 0}건 ${won(x.cpD)} · ${x.cpPN}건 ${won(x.cpP)}원`) : ''}
         ${gap}${cpFeeRows(m, '')}<div class="dm-src">${m.cpDl == null ? '배달요금을 아직 못 읽은 날이라 합쳐서 보여요' : '배달요금은 부가세 뺀 금액 · 수수료는 결제·중개 이용료와 부가세 등'}</div>${r('정산 예정', won(m.cp - m.cpF) + '원')}` : '<div class="dm-src">이날 쿠팡이츠 자료가 아직 없어요.</div>'}
         <div class="dm-line"></div>
-        ${r('총 매출액', won(m.cumC) + '원', 1)}${r('총 배달요금 사용', m.cumD == null ? '-' : won(m.cumD) + '원')}${r('총 쿠팡 수수료', m.cumD == null ? '-' : won(m.cumF - m.cumD) + '원')}${r('총 정산 예정', won(m.cumC - m.cumF) + '원')}
+        ${r('총 매출액', won(m.cumC) + '원', 1)}${r('총 배달요금 사용', m.cumD == null ? '-' : won(m.cumD) + '원')}${r('총 수수료 사용', m.cumD == null ? '-' : won(m.cumF - m.cumD) + '원')}${r('총 정산 예정', won(m.cumC - m.cumF) + '원')}
       </div>`;
     }
     box.innerHTML = `<section class="card"><div class="section-title"><strong>${ic('file')}정산방 메모 · ${STORE_NAME}</strong>
