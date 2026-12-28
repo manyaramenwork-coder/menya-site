@@ -16,6 +16,7 @@
    - 2026-12-09 쿠팡이츠(쿠팡 라이더 배달·포장): 날짜별 배달/포장 건수·매출액·기본 정산 예정 금액(delivery_coupang).
      어사이드가 같은 키로 functions/v1/coupang-eats?key=...&d=12-08:6:133000:121842:0:0:0 을 열어 넣음
      쿠팡 수수료 = 매출액 − 정산 예정 금액 (중개 이용료·결제 수수료·배달비·부가세·쿠폰 전부). 순 배달매출에 쿠팡 정산 예정 금액을 더함
+     2026-12-28 배달요금(부가세 포함, dlv → cpDl)을 따로 받음: 주소 끝에 8번째 칸. 메모의 쿠팡 수수료 = 매출액 − 정산 예정 − 배달요금. 배달요금이 없는 날은 예전처럼 합쳐서 표시
      정산방 메모: '따로'(매장 쿠팡이츠 메모장과 같은 틀로 카드 하나 더) / '합치기'(기존 메모에 쿠팡 줄 넣고 매출·총 매출액에 더함) 전환해서 비교
    ========================================================== */
 /* ---- 엑셀(xls) 열기 암호(RC4) 풀기: 브라우저 안에서만 ---- */
@@ -483,8 +484,10 @@ const DV_PARSE = (function(){
     const g = {}; (x.others || []).forEach(o => { const k = otherName(o.k); (g[k] = g[k] || []).push(o.a); });
     const extra = Object.entries(g).map(([k, a]) => a.every(v => v === a[0]) && a.length > 1 ? `${k} ${won(a[0])}×${a.length}` : `${k} ${won(a.reduce((s, v) => s + v, 0))}`);
     const cp = cpg(x), cpF = cp - cps(x), cpN = cpn(x);
-    return { x, sales, cash, card: (x.hasOrders ? x.sales : 0) - cash, fv, cashFee, used, cumS, cumU, extra, pick, cp, cpF, cpN, cumC, cumF };
+    const cpDl = x.cpDl != null && x.cpDl <= cpF ? x.cpDl : null, cpEtc = cpF - (cpDl || 0);   // 배달요금 · 나머지 수수료
+    return { x, sales, cash, card: (x.hasOrders ? x.sales : 0) - cash, fv, cashFee, used, cumS, cumU, extra, pick, cp, cpF, cpN, cpDl, cpEtc, cumC, cumF };
   }
+  const cpFeeLines = (m, pre) => m.cpDl == null ? [`쿠팡 수수료: ${won(m.cpF)}원${m.cpF ? '(배달요금 포함)' : ''}`] : [`${pre}배달요금: ${won(m.cpDl)}원`, `쿠팡 수수료: ${won(m.cpEtc)}원`];
   function memoText(day, m, merge){
     const x = m.x, L = [];
     L.push(kd(day), '-----------------------------------');
@@ -494,20 +497,20 @@ const DV_PARSE = (function(){
     if (merge) L.push(`쿠팡이츠 ${m.cpN}건 ${won(m.cp)}원`);
     L.push('');
     L.push(`배달요금: ${won(m.fv)}원`, `(카드: ${won(m.fv - m.cashFee)}원) 현금: ${won(m.cashFee)}원`);
-    if (merge) L.push(`쿠팡 수수료: ${won(m.cpF)}원`);
+    if (merge) L.push(...cpFeeLines(m, '쿠팡 '));
     L.push('');
     L.push(`마일리지 차감: ${won(m.used)}원`, `마일리지 충전: ${won(x.charge)}원`, `마일리지 잔액: ${x.balance != null ? won(x.balance) + '원' : '-'}`, '');
     L.push(`총 매출액: ${won(m.cumS + (merge ? m.cumC : 0))}원`, `총 마일리지 사용: ${won(m.cumU)}원`);
-    if (merge) L.push(`총 쿠팡 수수료: ${won(m.cumF)}원`);
+    if (merge) L.push(`총 쿠팡 배달요금·수수료: ${won(m.cumF)}원`);
     return L.join('\n');
   }
-  // 매장 '2026 쿠팡이츠 매출' 메모장과 같은 틀. 배달요금 자리는 쿠팡 수수료 전부(중개·결제·배달비·부가세·쿠폰)
+  // 매장 '2026 쿠팡이츠 매출' 메모장과 같은 틀. 배달요금(부가세 포함)과 쿠팡 수수료(중개·결제 등 나머지)를 나눠 적음
   function cpText(day, m){
     const x = m.x, L = [];
     L.push(kd(day), '-----------------------------------');
     L.push(`쿠팡이츠 ${m.cpN}건 매출: ${won(m.cp)}원`);
     if (x.cpPN) L.push(`(배달 ${x.cpDN || 0}건 ${won(x.cpD)}원 · 포장 ${x.cpPN}건 ${won(x.cpP)}원)`);
-    L.push('', `쿠팡 수수료: ${won(m.cpF)}원`, '', `총 매출액: ${won(m.cumC)}원`, `총 쿠팡 수수료: ${won(m.cumF)}원`);
+    L.push('', ...cpFeeLines(m, ''), '', `총 매출액: ${won(m.cumC)}원`);
     return L.join('\n');
   }
   const MODE_KEY = 'mm_dv_memo_mode';
@@ -520,6 +523,7 @@ const DV_PARSE = (function(){
     const day = DV.memoDay, m = day && memoCalc(day);
     const r = (a, b, k) => `<div class="dm-r${k ? ' k' : ''}"><span>${a}</span><span>${b}</span></div>`;
     const gap = '<div class="dm-gap"></div>';
+    const cpFeeRows = (m, pre) => m.cpDl == null ? r('쿠팡 수수료' + (m.cpF ? '(배달요금 포함)' : ''), won(m.cpF) + '원') : r(pre + '배달요금', won(m.cpDl) + '원') + r('쿠팡 수수료', won(m.cpEtc) + '원');
     let card;
     if (!m) card = `<div class="empty" style="padding:30px 10px">${+DV.ym.slice(5)}월에 올린 배달 자료가 없어요.</div>`;
     else {
@@ -532,26 +536,26 @@ const DV_PARSE = (function(){
         ${r(merge ? '매출(배민오더·쿠팡 포함)' : '매출(배민오더 포함)', won(m.sales + (merge ? m.cp : 0)) + '원', 1)}${r('(카드 · 현금)', `${won(m.card)} · ${won(m.cash)}원`)}
         ${gap}${r('만나서 현금', `${x.cashN || 0}건 ${won(x.cash)}원`)}${r('만나서 카드', `${x.cardN || 0}건 ${won(x.card)}원`)}
         ${gap}${r('배민오더', x.hasPickup ? `${x.pickN || 0}건 ${won(m.pick)}원` : '-')}${merge ? r('쿠팡이츠', x.hasCp ? `${m.cpN}건 ${won(m.cp)}원` : '-') : ''}${x.hasPickup || (merge && x.hasCp) ? `<div class="dm-src">${[x.hasPickup ? '배민 주문 내역' : '', merge && x.hasCp ? '쿠팡이츠 포털' : ''].filter(Boolean).join(' · ')} 기준</div>` : gap}
-        ${r('배달요금', no ? '-' : won(m.fv) + '원')}${r('(카드 · 현금)', no ? '-' : `${won(m.fv - m.cashFee)} · ${won(m.cashFee)}원`)}${merge ? r('쿠팡 수수료', x.hasCp ? won(m.cpF) + '원' : '-') : ''}
+        ${r('배달요금', no ? '-' : won(m.fv) + '원')}${r('(카드 · 현금)', no ? '-' : `${won(m.fv - m.cashFee)} · ${won(m.cashFee)}원`)}${merge ? (x.hasCp ? cpFeeRows(m, '쿠팡 ') : r('쿠팡 수수료', '-')) : ''}
         ${gap}${r('마일리지 차감', nl ? '-' : won(m.used) + '원')}${why.length ? `<span class="dm-why">${why.join(' · ')}</span>` : ''}
         ${r('마일리지 충전', nl ? '-' : won(x.charge) + '원')}${r('마일리지 잔액', x.balance != null ? won(x.balance) + '원' : '-', 1)}
         <div class="dm-line"></div>
-        ${r('총 매출액', won(m.cumS + (merge ? m.cumC : 0)) + '원', 1)}${r('총 마일리지 사용', won(m.cumU) + '원')}${merge ? r('총 쿠팡 수수료', won(m.cumF) + '원') : ''}
+        ${r('총 매출액', won(m.cumS + (merge ? m.cumC : 0)) + '원', 1)}${r('총 마일리지 사용', won(m.cumU) + '원')}${merge ? r('총 쿠팡 배달요금·수수료', won(m.cumF) + '원') : ''}
         ${no || nl ? `<div class="dm-src" style="margin-top:6px">${no ? '배달접수통계' : '적립금내역'} 파일이 아직 없는 날이에요.</div>` : ''}
       </div>`;
       if (!merge) card += `<div class="dm-card dm-cp">
         <div class="dm-head"><b>${kd(day)} · 쿠팡이츠</b><button class="btn ghost" onclick="dvCpMemoCopy()">${ic('file')}쿠팡 메모 복사</button></div>
         <div class="dm-line"></div>
         ${x.hasCp ? `${r(`쿠팡이츠 ${m.cpN}건 매출`, won(m.cp) + '원', 1)}${x.cpPN ? r('(배달 · 포장)', `${x.cpDN || 0}건 ${won(x.cpD)} · ${x.cpPN}건 ${won(x.cpP)}원`) : ''}
-        ${gap}${r('쿠팡 수수료', won(m.cpF) + '원')}<div class="dm-src">중개 이용료·결제 수수료·배달비·부가세·쿠폰 합계</div>` : '<div class="dm-src">이날 쿠팡이츠 자료가 아직 없어요.</div>'}
+        ${gap}${cpFeeRows(m, '')}<div class="dm-src">${m.cpDl == null ? '배달요금을 아직 못 읽은 날이라 합쳐서 보여요' : '배달요금은 부가세 포함 · 수수료는 중개 이용료·결제 수수료 등'}</div>${r('정산 예정', won(m.cp - m.cpF) + '원')}` : '<div class="dm-src">이날 쿠팡이츠 자료가 아직 없어요.</div>'}
         <div class="dm-line"></div>
-        ${r('총 매출액', won(m.cumC) + '원', 1)}${r('총 쿠팡 수수료', won(m.cumF) + '원')}
+        ${r('총 매출액', won(m.cumC) + '원', 1)}${r('총 배달요금·수수료', won(m.cumF) + '원')}${r('총 정산 예정', won(m.cumC - m.cumF) + '원')}
       </div>`;
     }
     box.innerHTML = `<section class="card"><div class="section-title"><strong>${ic('file')}정산방 메모 · ${STORE_NAME}</strong>
       <span class="dm-nav"><button class="btn ghost" onclick="dvMemoStep(-1)" aria-label="이전 날">‹</button><button class="btn ghost" onclick="dvMemoStep(1)" aria-label="다음 날">›</button></span></div>
       <div class="dm-mode" role="group" aria-label="쿠팡이츠 메모 방식"><button class="btn ghost ${merge ? '' : 'on'}" aria-pressed="${!merge}" onclick="dvMemoMode('split')">쿠팡 따로</button><button class="btn ghost ${merge ? 'on' : ''}" aria-pressed="${merge}" onclick="dvMemoMode('merge')">하나로 합치기</button></div>
-      ${card}<div class="dv-note">매장 메모장 정산과 같은 틀이에요. 카드·현금은 손님 결제 방법 기준(선결제·만나서 카드 = 카드, 만나서 현금 = 현금)이고 배민오더${merge ? '·쿠팡이츠' : ''}는 따로라 카드 + 현금 + 배민오더${merge ? ' + 쿠팡이츠' : ''} = 매출이에요.${merge ? '' : ' 쿠팡이츠는 아래 따로 된 카드예요(매장 쿠팡이츠 메모장과 같은 틀, 수수료 = 매출액 − 정산 예정).'} 총 매출액·총 마일리지 사용은 ${+DV.ym.slice(5)}월 1일부터 그날까지예요. 노란 표시는 배달요금 말고 마일리지에서 빠진 돈이라 정산방과 차이 날 수 있는 곳이에요.</div></section>`;
+      ${card}<div class="dv-note">매장 메모장 정산과 같은 틀이에요. 카드·현금은 손님 결제 방법 기준(선결제·만나서 카드 = 카드, 만나서 현금 = 현금)이고 배민오더${merge ? '·쿠팡이츠' : ''}는 따로라 카드 + 현금 + 배민오더${merge ? ' + 쿠팡이츠' : ''} = 매출이에요.${merge ? '' : ' 쿠팡이츠는 아래 따로 된 카드예요(매장 쿠팡이츠 메모장과 같은 틀, 배달요금 + 쿠팡 수수료 = 매출액 − 정산 예정).'} 총 매출액·총 마일리지 사용은 ${+DV.ym.slice(5)}월 1일부터 그날까지예요. 노란 표시는 배달요금 말고 마일리지에서 빠진 돈이라 정산방과 차이 날 수 있는 곳이에요.</div></section>`;
   }
   window.dvMemoGo = d => { DV.memoDay = d; drawMemo(); document.querySelectorAll('#dv-month tr').forEach(tr => tr.classList.toggle('dv-on', !!tr.querySelector(`[onclick*="${d}"]`))); const b = document.getElementById('dv-memo'); if (b) { const r = b.getBoundingClientRect(); if (r.bottom < 80 || r.top > innerHeight) b.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } };
   window.dvMemoStep = k => {
