@@ -17,6 +17,7 @@
      어사이드가 같은 키로 functions/v1/coupang-eats?key=...&d=12-08:6:133000:121842:0:0:0 을 열어 넣음
      쿠팡 수수료 = 매출액 − 정산 예정 금액 (중개 이용료·결제 수수료·배달비·부가세·쿠폰 전부). 순 배달매출에 쿠팡 정산 예정 금액을 더함
      2026-12-28 배달요금(부가세 포함, dlv → cpDl)을 따로 받음: 주소 끝에 8번째 칸. 메모의 쿠팡 수수료 = 매출액 − 정산 예정 − 배달요금. 배달요금이 없는 날은 예전처럼 합쳐서 표시
+     2026-12-28 매장 메모와 맞춰 배달요금은 부가세 뺀 금액(건당 3,000원)으로 보여 주고, 부가세는 쿠팡 수수료에 넣음. '총 배달요금 사용' 추가 (못 읽은 날이 끼면 -)
      정산방 메모: '따로'(매장 쿠팡이츠 메모장과 같은 틀로 카드 하나 더) / '합치기'(기존 메모에 쿠팡 줄 넣고 매출·총 매출액에 더함) 전환해서 비교
    ========================================================== */
 /* ---- 엑셀(xls) 열기 암호(RC4) 풀기: 브라우저 안에서만 ---- */
@@ -479,14 +480,20 @@ const DV_PARSE = (function(){
     if (!x) return null;
     const pick = x.pick || 0, sales = (x.hasOrders ? x.sales : 0) + pick, cash = x.cash || 0;
     const fv = x.fee + x.vat, cashFee = x.cashFee || 0, used = x.usedCall + x.usedOther;
-    let cumS = 0, cumU = 0, cumC = 0, cumF = 0;
-    days.forEach(v => { if (v.d <= day) { cumS += (v.hasOrders ? v.sales : 0) + (v.pick || 0); cumU += v.usedCall + v.usedOther; cumC += cpg(v); cumF += cpg(v) - cps(v); } });
+    let cumS = 0, cumU = 0, cumC = 0, cumF = 0, cumD = 0;
+    days.forEach(v => { if (v.d <= day) { cumS += (v.hasOrders ? v.sales : 0) + (v.pick || 0); cumU += v.usedCall + v.usedOther; cumC += cpg(v); cumF += cpg(v) - cps(v); const dl = cpDlv(v); cumD = cumD == null || dl == null ? null : cumD + dl; } });
     const g = {}; (x.others || []).forEach(o => { const k = otherName(o.k); (g[k] = g[k] || []).push(o.a); });
     const extra = Object.entries(g).map(([k, a]) => a.every(v => v === a[0]) && a.length > 1 ? `${k} ${won(a[0])}×${a.length}` : `${k} ${won(a.reduce((s, v) => s + v, 0))}`);
     const cp = cpg(x), cpF = cp - cps(x), cpN = cpn(x);
-    const cpDl = x.cpDl != null && x.cpDl <= cpF ? x.cpDl : null, cpEtc = cpF - (cpDl || 0);   // 배달요금 · 나머지 수수료
-    return { x, sales, cash, card: (x.hasOrders ? x.sales : 0) - cash, fv, cashFee, used, cumS, cumU, extra, pick, cp, cpF, cpN, cpDl, cpEtc, cumC, cumF };
+    const cpDl = cpDlv(x), cpEtc = cpF - (cpDl || 0);   // 배달요금 · 나머지 수수료
+    return { x, sales, cash, card: (x.hasOrders ? x.sales : 0) - cash, fv, cashFee, used, cumS, cumU, extra, pick, cp, cpF, cpN, cpDl, cpEtc, cumC, cumF, cumD };
   }
+  // 배달요금(부가세 뺌). 저장값 cpDl은 부가세 포함. 12/22까지는 배달비 면제라 0, 아직 못 읽은 날은 null
+  const cpDlv = v => {
+    const f = cpg(v) - cps(v);
+    if (v.cpDl != null) return v.cpDl <= f ? Math.round(v.cpDl / 1.1) : null;
+    return !v.cpDN || v.d < '2026-12-23' ? 0 : null;
+  };
   const cpFeeLines = (m, pre) => m.cpDl == null ? [`쿠팡 수수료: ${won(m.cpF)}원${m.cpF ? '(배달요금 포함)' : ''}`] : [`${pre}배달요금: ${won(m.cpDl)}원`, `쿠팡 수수료: ${won(m.cpEtc)}원`];
   function memoText(day, m, merge){
     const x = m.x, L = [];
@@ -504,13 +511,13 @@ const DV_PARSE = (function(){
     if (merge) L.push(`총 쿠팡 배달요금·수수료: ${won(m.cumF)}원`);
     return L.join('\n');
   }
-  // 매장 '2026 쿠팡이츠 매출' 메모장과 같은 틀. 배달요금(부가세 포함)과 쿠팡 수수료(중개·결제 등 나머지)를 나눠 적음
+  // 매장 '2026 쿠팡이츠 매출' 메모장과 같은 틀. 배달요금(부가세 뺌)과 쿠팡 수수료(중개·결제·부가세 등 나머지)를 나눠 적음
   function cpText(day, m){
     const x = m.x, L = [];
     L.push(kd(day), '-----------------------------------');
     L.push(`쿠팡이츠 ${m.cpN}건 매출: ${won(m.cp)}원`);
     if (x.cpPN) L.push(`(배달 ${x.cpDN || 0}건 ${won(x.cpD)}원 · 포장 ${x.cpPN}건 ${won(x.cpP)}원)`);
-    L.push('', ...cpFeeLines(m, ''), '', `총 매출액: ${won(m.cumC)}원`);
+    L.push('', ...cpFeeLines(m, ''), '', `총 매출액: ${won(m.cumC)}원`, `총 배달요금 사용: ${m.cumD == null ? '-' : won(m.cumD) + '원'}`);
     return L.join('\n');
   }
   const MODE_KEY = 'mm_dv_memo_mode';
@@ -547,9 +554,9 @@ const DV_PARSE = (function(){
         <div class="dm-head"><b>${kd(day)} · 쿠팡이츠</b><button class="btn ghost" onclick="dvCpMemoCopy()">${ic('file')}쿠팡 메모 복사</button></div>
         <div class="dm-line"></div>
         ${x.hasCp ? `${r(`쿠팡이츠 ${m.cpN}건 매출`, won(m.cp) + '원', 1)}${x.cpPN ? r('(배달 · 포장)', `${x.cpDN || 0}건 ${won(x.cpD)} · ${x.cpPN}건 ${won(x.cpP)}원`) : ''}
-        ${gap}${cpFeeRows(m, '')}<div class="dm-src">${m.cpDl == null ? '배달요금을 아직 못 읽은 날이라 합쳐서 보여요' : '배달요금은 부가세 포함 · 수수료는 중개 이용료·결제 수수료 등'}</div>${r('정산 예정', won(m.cp - m.cpF) + '원')}` : '<div class="dm-src">이날 쿠팡이츠 자료가 아직 없어요.</div>'}
+        ${gap}${cpFeeRows(m, '')}<div class="dm-src">${m.cpDl == null ? '배달요금을 아직 못 읽은 날이라 합쳐서 보여요' : '배달요금은 부가세 뺀 금액 · 수수료는 결제·중개 이용료와 부가세 등'}</div>${r('정산 예정', won(m.cp - m.cpF) + '원')}` : '<div class="dm-src">이날 쿠팡이츠 자료가 아직 없어요.</div>'}
         <div class="dm-line"></div>
-        ${r('총 매출액', won(m.cumC) + '원', 1)}${r('총 배달요금·수수료', won(m.cumF) + '원')}${r('총 정산 예정', won(m.cumC - m.cumF) + '원')}
+        ${r('총 매출액', won(m.cumC) + '원', 1)}${r('총 배달요금 사용', m.cumD == null ? '-' : won(m.cumD) + '원')}${r('총 쿠팡 수수료', m.cumD == null ? '-' : won(m.cumF - m.cumD) + '원')}${r('총 정산 예정', won(m.cumC - m.cumF) + '원')}
       </div>`;
     }
     box.innerHTML = `<section class="card"><div class="section-title"><strong>${ic('file')}정산방 메모 · ${STORE_NAME}</strong>
