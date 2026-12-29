@@ -48,7 +48,7 @@ pageDashboard = function(){
 function pageFcOrders(){
   const stores = [...new Set(FC.map(q => q.store))].sort((a, b) => a.localeCompare(b, 'ko'));
   document.getElementById('main').innerHTML = `
-  <div class="crumb">${ic('home')}<span>워크스페이스</span><span>/</span><span>발주 관리</span><span>/</span><span>FC다움 본사 발주</span></div>
+  <div class="crumb">${ic('home')}<span>멘야웍스</span><span>/</span><span>발주 관리</span><span>/</span><span>FC다움 본사 발주</span></div>
   <header class="page-hero"><div class="hero-copy"><div class="eyebrow">FC다움 · HQ ORDERS</div><h1>FC다움 본사 발주</h1><p>매장에서 FC다움으로 넣은 본사 택배 발주를 확인하세요. 처리는 FC다움에서 해요.</p></div><div class="hero-image"><span>MENYAMATSURI</span></div></header>
   <div class="data-note"><span class="status-dot"></span><span>FC다움 매장요청 (최근 1년) · ${FC_SYNCED} 기준</span><span class="tag">5분마다 자동 동기화</span></div>
   <section class="card query-card"><div class="section-title"><strong>${ic('filter')}조회 조건</strong></div>

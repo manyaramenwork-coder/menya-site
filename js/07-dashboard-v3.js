@@ -17,7 +17,7 @@ function pageDashboard(){
  const prods=J.prods.map(p=>({name:String(p[1]).replace(/\(.*$/,'').replace(/_.*$/,''),supply:p[2]}));const maxP=prods.length?prods[0].supply||1:1;
  const low=stores.slice(-3).reverse();
  document.getElementById('main').innerHTML=`
- <div class="crumb">${ic('home')}<span>워크스페이스</span><span>/</span><span>대시보드</span></div>
+ <div class="crumb">${ic('home')}<span>멘야웍스</span><span>/</span><span>대시보드</span></div>
  <header class="page-hero"><div class="hero-copy"><div class="eyebrow">DASHBOARD · ${META.dashLabel}</div><h1>안녕하세요, ${greetName()}</h1><p>이번 달 매장 공급 현황을 한눈에 확인하세요. 매장을 누르면 상세 주문내역으로 이동해요.</p></div><div class="hero-image"><span>MENYAMATSURI</span></div></header>
  ${dataNote()}
  <div class="sum dash-sum">

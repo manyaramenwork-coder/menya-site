@@ -9,6 +9,9 @@
   const BADGE = { F:['#2b7a3a','#eef7ef'], L, LW:L, LV:L, D, DW:D, DV:D, O, H:O, V:['#fff','#7a4fa0'], SK:['#fff','#4f6b7d'] };
 
   function fix(box){
+    // 제목의 매장 이름은 빨간색 (주간·월간 모두)
+    const h = [...box.children].find(d => d.style && d.style.fontSize === '19px'), m = h && h.textContent.match(/^(.+?)( (?:예상 )?시프트)$/);
+    if (m) { h.textContent = m[2]; const r = document.createElement('span'); r.style.color = '#c62429'; r.textContent = m[1]; h.prepend(r); }
     const cols = box && box.querySelectorAll ? box.querySelectorAll('.dm-col.prevm') : [];
     if (!cols.length) return;
     // 고칠 수 있는 화면에서 찍으면 이번 달 칸은 색 배지(.ro 아님) → 지난달 칸도 배지로. 보기 전용이면 둘 다 글자 그대로

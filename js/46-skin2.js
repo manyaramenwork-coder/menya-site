@@ -105,8 +105,8 @@
   html.mm-skin2 .side-brand{padding:18px 8px 14px}
   html.mm-skin2 .side-brand img{display:none}
   html.mm-skin2 .side-home{display:flex;flex-direction:column;line-height:1.25;text-decoration:none;color:var(--ink)}
-  html.mm-skin2 .side-home::before{content:"멘야마쯔리";font-size:15px;font-weight:700;letter-spacing:-.2px}
-  html.mm-skin2 .side-home::after{content:"WORKSPACE";font-size:10px;color:var(--sub);letter-spacing:1.5px}
+  html.mm-skin2 .side-home::before{content:"멘야웍스";font-size:15px;font-weight:700;letter-spacing:-.2px}
+  html.mm-skin2 .side-home::after{content:"MENYA WORKS";font-size:10px;color:var(--sub);letter-spacing:1.5px}
   html.mm-skin2 .side-close{color:var(--sub)}
   html.mm-skin2 .side .workspace,html.mm-skin2 .side .nav-label,html.mm-skin2 .side .side-bottom{display:none}
   html.mm-skin2 .mm-nav-grp{margin:16px 0 3px 10px;font-size:11px;letter-spacing:0;font-weight:500;color:var(--sub)}
