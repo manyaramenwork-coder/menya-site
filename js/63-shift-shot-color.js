@@ -23,6 +23,14 @@
     });
   }
 
+  // 미리보기 창 크게 (620px → 화면에 맞춰 최대 1280px), 버튼은 아래에 고정, 이미지를 누르면 새 탭에서 원본 크기 (2026-12-29)
+  const css = document.createElement('style');
+  css.textContent = `.dm-mbox.wide:has(img[alt$="시프트 이미지"]){width:min(1280px,96vw);max-height:95vh}
+  .dm-mbox:has(img[alt$="시프트 이미지"]) .dm-mfoot{position:sticky;bottom:-18px;background:#fff;margin:10px -20px -18px;padding:12px 20px;border-top:1px solid #eceee7}
+  .dm-mbox img[alt$="시프트 이미지"]{cursor:zoom-in}`;
+  document.head.append(css);
+  document.addEventListener('click', e => { const i = e.target; if (i && i.matches && i.matches('.dm-mbox img[alt$="시프트 이미지"]')) window.open(i.src, '_blank'); });
+
   const load = () => window.html2canvas ? Promise.resolve() : new Promise((ok, no) => {
     const s = document.createElement('script'); s.src = SRC; s.onload = ok; s.onerror = no; document.head.append(s);
   });
