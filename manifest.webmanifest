@@ -1,7 +1,7 @@
 {
-  "name": "워크스페이스",
-  "short_name": "워크스페이스",
-  "description": "멘야마쯔리 본사·직영점·가맹점 관리 워크스페이스",
+  "name": "멘야웍스",
+  "short_name": "멘야웍스",
+  "description": "멘야마쯔리 본사·직영점·가맹점 업무 공간",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
