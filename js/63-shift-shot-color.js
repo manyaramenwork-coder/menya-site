@@ -33,7 +33,7 @@
     try {
       await load();
       const h = window.html2canvas;
-      if (h && !h._prevm) { const w = (box, opt) => { try { fix(box); } catch (e) { console.warn(e); } return h(box, opt); }; w._prevm = true; window.html2canvas = w; }
+      if (h && !h._prevm) { const w = (box, opt) => { try { fix(box); if (window.dmShBandInto) window.dmShBandInto(box); } catch (e) { console.warn(e); } return h(box, opt); }; w._prevm = true; window.html2canvas = w; }
     } catch (e) { /* 불러오기 실패 안내는 원래 함수가 함 */ }
     return shot(btn);
   };
