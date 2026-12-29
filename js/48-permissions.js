@@ -222,7 +222,7 @@
       const has = typeof ATT === 'object' && ATT && Object.keys(ATT).some(m => (ATT[m] || []).some(e => Object.keys(e.days || {}).length));
       if (!has) {
         document.getElementById('main').innerHTML = simpleHero(['인사관리', '출결 관리'], 'MY ATTENDANCE', '내 출결', '내 출퇴근 기록을 달력으로 보여줘요.') +
-          `<section class="card"><div class="pm-empty" style="line-height:1.8">아직 내 출결 기록이 없어요.<br>출퇴근 기록기(오션)의 이름과 워크스페이스 계정 이름이 같아야 보여요.<br>이름이 다르거나 기록이 안 보이면 매장 관리자에게 알려주세요.</div></section>` + pageFoot();
+          `<section class="card"><div class="pm-empty" style="line-height:1.8">아직 내 출결 기록이 없어요.<br>출퇴근 기록기(오션)의 이름과 멘야웍스 계정 이름이 같아야 보여요.<br>이름이 다르거나 기록이 안 보이면 매장 관리자에게 알려주세요.</div></section>` + pageFoot();
         return;
       }
       pageAttPm.apply(this, arguments);
