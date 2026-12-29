@@ -91,7 +91,7 @@ PATHS.trend = 'M3 17l6-6 4 4 8-8 M14 7h7v7';
     tab = tab || 'search';
     const PG = { search: { t: '트렌드 분석', e: 'TREND · NAVER SEARCH', p: '네이버 검색 관심도로 메뉴·브랜드 흐름을 확인하세요.' }, area: { t: '주변 경쟁점', e: 'NEARBY · COMPETITION', p: '매장 주변 경쟁점과 업종 변화를 지도로 확인하세요.' }, cost: { t: '식자재 분석', e: 'COST · MARKET PRICE', p: '주요 식자재 시세 흐름을 확인하세요.' } }[tab] || {};
     document.getElementById('main').innerHTML = `
-    <div class="crumb">${ic('home')}<span>멘야웍스</span><span>/</span><span>분석 시스템</span><span>/</span><span>${PG.t}</span></div>
+    <div class="crumb">${ic('home')}<span>MENYA WORKS</span><span>/</span><span>분석 시스템</span><span>/</span><span>${PG.t}</span></div>
     <header class="page-hero compact"><div class="hero-copy"><div class="eyebrow">${PG.e}</div><h1>${PG.t}</h1><p>${PG.p}</p></div><div class="hero-image"><span>MENYAMATSURI</span></div></header>
     <div id="tr-body"></div>` + pageFoot();
     const hi = document.querySelector('.page-hero .hero-image'); if (hi) hi.style.backgroundImage = 'linear-gradient(90deg,#eaece3,transparent 40%),var(--img1)';

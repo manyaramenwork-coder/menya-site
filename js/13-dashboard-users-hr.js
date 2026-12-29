@@ -57,7 +57,7 @@ go = function(p, t){
   return goV35(p, t);
 };
 function simpleHero(path2, eyebrow, title, desc){
-  return `<div class="crumb">${ic('home')}<span>멘야웍스</span>${path2.map(x=>`<span>/</span><span>${x}</span>`).join('')}</div>
+  return `<div class="crumb">${ic('home')}<span>MENYA WORKS</span>${path2.map(x=>`<span>/</span><span>${x}</span>`).join('')}</div>
   <header class="page-hero compact"><div class="hero-copy"><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p>${desc}</p></div><div class="hero-image"><span>MENYAMATSURI</span></div></header>`;
 }
 
