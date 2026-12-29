@@ -3,6 +3,9 @@
    1) 직원 현황 > 직원 정보 창: 구분·근무 형태·출근 요일을 바꾸면 '변경일' 칸이 나옴
       → 변경일 전은 예전 근무 형태, 그날부터 새 근무 형태로 휴무를 계산 (staff.chg에 이력으로 저장)
    2) 시프트 '이미지로 공유'(주간) 위쪽에 인원현황 한 줄: 인원·직원·PT·본사 지원·최근 변동(그 주와 지난주)
+      월요일처럼 전원이 쉬는 날은 '런치 0 · 디너 0' 대신 '매장 휴무'
+   3) 매장 이동일이 지난 직원은 새 매장 직원 목록에 '쌍용점에서 이동'으로 표시 (목록 구분은 서버 staff_data)
+   4) 휴무 카운터: 같은 매장이 날짜별로 쪼개져 나오면 매장 이름 하나로
    - 45-org-stores.js는 고치지 않음. 화면에는 영향 없고 이미지용 복사본에만 넣음
    ========================================================== */
 (function(){
@@ -66,6 +69,7 @@
       const v = p.mv, mvIn = v && v.type === 'move' && +v.to === L.store;
       if (!here.has(p.id) && !mvIn) return;
       if (+p.home !== L.store && !mvIn) return;
+      if (p.out && p.out < mon && inW(p.start)) return; // 들어왔다가 이번 주 전에 이미 그만둔 사람은 뺌
       if (inW(p.start)) ev.push([p.start, p.name, `${md(p.start)} 입사`, '#2a56a8']);
       if (inW(p.out)) ev.push([p.out, p.name, `${md(p.out)} 퇴사`, '#a3262c']);
       if (v && v.type === 'move' && inW(v.date)) ev.push([v.date, p.name, mvIn ? `${md(v.date)} ${nm(p.home)}에서 이동` : `${md(v.date)} ${nm(v.to)}으로 이동`, '#6b3f93']);
@@ -79,7 +83,7 @@
     const none = '<span style="color:#b5bbad">없음</span>';
     return `<div style="padding:11px 18px 11px 16px;flex:none"><div style="font-size:11.5px;color:#6b7364;margin-bottom:3px;line-height:20px">매장 인원 · ${md(end)} 기준</div><div style="font-size:25px;font-weight:700;line-height:1.3">${S.length + P.length}<span style="font-size:13px;font-weight:500;margin-left:2px">명</span></div></div>`
       + cell('직원', S.length, S.map(p => pr(p.name, work(p))).join('') || none, 2.4)
-      + cell('PT', P.length, P.map(p => pr(p.name, work(p))).join('') || none, 1.35)
+      + (P.length ? cell('PT', P.length, P.map(p => pr(p.name, work(p))).join(''), 1.35) : '')
       + (H.length ? cell(H.some(p => p.kind !== 'sup') ? '지원 · 겸직' : '본사 지원', H.length, H.map(p => pr(p.name, p.kind === 'sup' ? p.rank || '본사' : `${p.from || ''} ${p.cc ? '겸직' : '지원'}`.trim())).join(''), 1.4) : '')
       + (ev.length ? cell('최근 변동', null, ev.map(e => `<div style="white-space:nowrap"><b style="font-weight:600">${esc(e[1])}</b> <b style="color:${e[3]};font-weight:600">${esc(e[2])}</b></div>`).join(''), 1.9) : '');
   }
@@ -93,11 +97,36 @@
   };
   // 이미지로 찍기 직전에 복사본 위에 넣음 (63번 파일이 html2canvas를 준비한 뒤 부름)
   window.dmShBandInto = box => {
+    // 근무자가 한 명도 없고 쉬는 사람만 있는 날 = 매장 휴무
+    box.querySelectorAll('.dm-week .dm-col').forEach(c => {
+      const n = c.querySelector('.n'), sl = [...c.querySelectorAll('.sl:not(.gone):not(.N)')]; if (!n || !sl.length) return;
+      if ([...n.querySelectorAll('b')].every(b => b.textContent.trim() === '0') && sl.every(e => e.classList.contains('O') || e.classList.contains('V'))) { n.style.height = n.offsetHeight + 'px'; n.innerHTML = '<span style="color:#c62429;font-weight:700;font-size:12px;line-height:17px">매장 휴무</span>'; }
+    });
     const w = box && box.querySelector && box.querySelector('.dm-week'); if (!w || !window._shBand) return;
     const d = document.createElement('div'); d.style.cssText = 'display:flex;border:1px solid #e3e6dd;border-radius:10px;background:#fafaf7;margin-bottom:12px;overflow:hidden';
     d.innerHTML = window._shBand; w.before(d);
   };
 
+  // ---------- 3) 직원 현황: 옮겨 온 직원 표시 ----------
+  function moved(){
+    const B = document.getElementById('st-body'); if (!B) return;
+    (L.staff || []).forEach(p => {
+      if (!p.moved_from) return;
+      const btn = B.querySelector(`.dm-nm[onclick="dmStEdit(${p.id})"]`), tr = btn && btn.closest('tr'); if (!tr || tr.dataset.mv) return; tr.dataset.mv = '1';
+      const nmTd = btn.closest('td'), cc = nmTd.querySelector('small.dm-chip.mv'), e = tr.querySelector('.dm-mvb'); if (e) e.remove();
+      if (cc) { const own = (p.cc || []).indexOf(+p.mv.to), a = cc.textContent.replace(/^겸직\s*/, '').split('·'); if (own >= 0) a.splice(own, 1); a.length ? cc.textContent = '겸직 ' + a.join('·') : cc.remove(); }
+      const chip = [...tr.querySelectorAll('.dm-chip.mv')].find(x => !nmTd.contains(x)); if (chip) chip.textContent = `${md(p.mv.date)} ${p.moved_from}에서 이동`;
+    });
+  }
+  // ---------- 4) 휴무 카운터 근무 매장 정리 ----------
+  function segs(){
+    document.querySelectorAll('#sh-body .dm-sgs').forEach(g => {
+      const a = [...g.querySelectorAll('.dm-sg')]; if (a.length < 2) return;
+      const n = a.map(x => x.textContent.trim().replace(/\s+[\d~]+$/, '')); if (new Set(n).size > 1) return;
+      a.slice(1).forEach(x => x.remove()); a[0].textContent = n[0];
+    });
+  }
+
   hook();
-  new MutationObserver(() => { hook(); form(); }).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(() => { hook(); form(); moved(); segs(); }).observe(document.body, { childList: true, subtree: true });
 })();
