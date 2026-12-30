@@ -19,6 +19,7 @@
     '2027-12-25':'성탄절', '2027-12-27':'대체공휴일',
     '2028-01-01':'신정'
   };
+  window.DM_HOL = HOL; // 예상 시프트(67)에서도 같이 씀
   const pad = n => String(n).padStart(2, '0');
   const css = document.createElement('style');
   css.textContent = `#main .dd .dm-hol,.dd .dm-hol{color:#c62429!important;font-size:10.5px!important;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}`;
