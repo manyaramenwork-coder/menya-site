@@ -52,7 +52,7 @@
   .sm-it em{font-style:normal;font-size:11px;font-weight:600;color:#a01b21;background:#fdebe6;border-radius:999px;padding:3px 7px}
   .sm-it.on em{background:#fff}
   .sm-stage{position:relative;min-width:0;background:#e9f0e3;overflow:hidden}
-  .sm-map{position:absolute;inset:0}
+  .sm-map{position:relative;width:100%;height:100%}
   .sm-all{position:absolute;left:14px;top:14px;z-index:5;border:0;border-radius:999px;background:#fff;color:#2d3726;font-size:13px;font-weight:600;padding:10px 16px;box-shadow:0 2px 10px #0003;cursor:pointer}
   .sm-msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:13px;color:#5d6656;line-height:1.7;padding:20px}
   .sm-bub{--c:#c62429;transform:translate(-50%,-50%);display:flex;align-items:center;gap:7px;background:var(--c);color:#fff;border:3px solid #fff;border-radius:999px;padding:6px 13px 6px 7px;box-shadow:0 3px 12px #0004;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
