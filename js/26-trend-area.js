@@ -54,7 +54,7 @@
     if (naverLoading) return naverLoading;
     naverLoading = new Promise((ok, no) => {
       const s = document.createElement('script');
-      s.src = 'https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=' + NAVER_ID + '&submodules=geocoder';
+      s.src = 'https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=' + NAVER_ID + '&submodules=geocoder,gl'; window.__nvGL = true;
       s.onload = () => { const t = Date.now(); (function wait(){ if (naver.maps && naver.maps.Service) ok(); else if (Date.now() - t > 8000) ok(); else setTimeout(wait, 100); })(); };
       s.onerror = () => { naverLoading = null; no(new Error('네이버 지도를 불러오지 못했어요.')); };
       document.head.appendChild(s);
