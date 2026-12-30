@@ -81,6 +81,10 @@
   .sm-hd p{margin:0;font-size:14px;line-height:1.65;color:#3d433b}
   .sm-phs{display:grid;grid-template-columns:3fr 2fr;gap:6px;padding:0 16px}
   .sm-ph{height:176px}.sm-ph:first-child{border-radius:12px 0 0 12px}.sm-ph:last-child{border-radius:0 12px 12px 0}
+  .sm-ph{position:relative}
+  .sm-up{position:absolute;left:8px;bottom:8px;border:0;border-radius:999px;background:#fff;color:#1e2320;font-size:12px;font-weight:600;padding:8px 12px;cursor:pointer;box-shadow:0 1px 6px #0004}
+  .sm-up.del{left:auto;right:8px}.sm-up.busy{opacity:.5;pointer-events:none}
+  .sm-up input{position:absolute;opacity:0;width:1px;height:1px}.sm-up:focus-within{outline:2px solid #1b63c6;outline-offset:2px}
   .sm-act{display:flex;gap:7px;padding:14px 16px 6px;overflow-x:auto}
   .sm-act>*{flex:none;border:0;border-radius:999px;background:#fbeae6;color:#a01b21;font-size:14px;font-weight:600;padding:10px 15px;text-decoration:none;cursor:pointer;white-space:nowrap}
   .sm-act .pl{background:#03a94d;color:#fff}.sm-act .pl:hover{background:#028f41}
@@ -125,7 +129,46 @@
     const pos = new Map((b.data || []).map(r => [r.store_id, r]));
     M.today = a.data.today;
     M.list = (a.data.stores || []).map(s => { const p = pos.get(s.id) || {}; return { ...s, lat: p.lat, lng: p.lng, addr2: p.addr || '' }; });
+    await signAll(M.list);
   }
+  /* ---------- 외관사진 (비공개 저장소 store-photos · 본사만) ---------- */
+  const BUCKET = 'store-photos';
+  async function signAll(l){
+    const need = l.filter(s => s.photo); if (!need.length) return;
+    try {
+      const { data, error } = await SB.storage.from(BUCKET).createSignedUrls(need.map(s => s.photo), 12 * 3600);
+      if (error) throw error;
+      need.forEach(s => { const x = (data || []).find(v => v.path === s.photo); s.photoUrl = x && x.signedUrl || ''; });
+    } catch (e) { console.warn('매장 사진 불러오기 실패', e); }
+  }
+  function shrink(file){
+    return new Promise((ok, no) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob(b => { URL.revokeObjectURL(url); b ? ok(b) : no(new Error('사진을 줄이지 못했어요.')); }, 'image/jpeg', 0.84);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); no(new Error('이 파일은 열 수 없어요. JPG나 PNG 사진으로 올려 주세요.')); };
+      img.src = url;
+    });
+  }
+  async function setPhoto(s, file){
+    let path = '';
+    if (file) {
+      const blob = await shrink(file), p = `${s.id}/${crypto.randomUUID()}.jpg`;
+      const up = await SB.storage.from(BUCKET).upload(p, blob, { contentType: 'image/jpeg' }); if (up.error) throw up.error;
+      path = p;
+    }
+    const { data, error } = await SB.rpc('store_photo_set', { p_store: s.id, p_path: path || null });
+    if (error) { if (path) SB.storage.from(BUCKET).remove([path]).then(() => {}, () => {}); throw error; }
+    if (data && data.old) SB.storage.from(BUCKET).remove([data.old]).then(() => {}, () => {});
+    s.photo = path; s.photoUrl = ''; await signAll([s]);
+    drawList(); if (M.sel === s.id && $('sm-card') && $('sm-card').classList.contains('on')) card(s);
+  }
+  const bg = u => `background-image:url('${h(u)}')`;
+
   // 좌표가 없는 매장: 등록된 주소로 찾기 (정보 수정에서 주소만 넣으면 지도에 나타남)
   function findMissing(){
     if (!naver.maps.Service) return Promise.resolve();
@@ -178,7 +221,7 @@
   function drawList(){
     const box = $('sm-list'); if (!box) return;
     const ord = [...AREAS.map(a => a[0]), '위치 미등록'], own = s => kindOf(s) === 'own' ? 0 : 1;
-    box.innerHTML = shown().sort((a, b) => own(a) - own(b) || ord.indexOf(areaOf(a)) - ord.indexOf(areaOf(b))).map(s => `<button class="sm-it ${M.sel === s.id ? 'on' : ''}" data-id="${s.id}" style="--c:${KIND[kindOf(s)][1]}"><span><b>${h(s.name)}</b><small>${KIND[kindOf(s)][0]}</small><p>${nowHtml(s)}</p><p>${h(s.addr || s.addr2) || '주소 미등록'}</p></span><span class="th" style="flex:none;background-image:url(${PIC[s.id % 2]})"></span></button>`).join('') || '<div class="bi-empty">찾는 매장이 없어요.</div>';
+    box.innerHTML = shown().sort((a, b) => own(a) - own(b) || ord.indexOf(areaOf(a)) - ord.indexOf(areaOf(b))).map(s => `<button class="sm-it ${M.sel === s.id ? 'on' : ''}" data-id="${s.id}" style="--c:${KIND[kindOf(s)][1]}"><span><b>${h(s.name)}</b><small>${KIND[kindOf(s)][0]}</small><p>${nowHtml(s)}</p><p>${h(s.addr || s.addr2) || '주소 미등록'}</p></span><span class="th" style="flex:none;${bg(s.photoUrl || PIC[s.id % 2])}"></span></button>`).join('') || '<div class="bi-empty">찾는 매장이 없어요.</div>';
     document.querySelectorAll('.sm-f button').forEach(b => { b.classList.toggle('on', b.dataset.k === M.kind); b.setAttribute('aria-pressed', b.dataset.k === M.kind); });
   }
 
@@ -266,7 +309,7 @@
       '점주·담당': () => row('점주', h(s.owner) || '미입력') + row('연락처', ph ? `<a href="tel:${no(ph)}">${fmt(ph)}</a> · <a href="sms:${no(ph)}">문자</a>` : '미입력') + row('담당 SV', h(s.sv)) + row('오픈일', h(s.open)) + '<button class="sm-ed">매장 정보 전체 보기 · 수정</button>' };
     el.style.setProperty('--c', k[1]);
     el.innerHTML = `<div class="sm-hd"><button class="x" aria-label="닫기">×</button><span class="sm-tag">${k[0]}</span><strong>${h(nmOf(s))}</strong><p>${nowHtml(s)}</p></div>
-      <div class="sm-phs">${PIC.map(u => `<div class="sm-ph" style="background-image:url(${u})"></div>`).join('')}</div>
+      <div class="sm-phs"><div class="sm-ph" style="${bg(s.photoUrl || PIC[0])}"><label class="sm-up">${s.photoUrl ? '사진 바꾸기' : '외관사진 올리기'}<input type="file" accept="image/*"></label>${s.photo ? '<button class="sm-up del">지우기</button>' : ''}</div><div class="sm-ph" style="${bg(PIC[s.photoUrl ? 0 : 1])}"></div></div>
       <div class="sm-act">${pu ? `<a class="pl" href="${h(pu)}" target="_blank" rel="noopener">네이버 플레이스</a>` : ''}${tel || ph ? `<a href="tel:${no(tel || ph)}">${tel ? '매장 전화' : '점주 전화'}</a>` : ''}${ad ? '<button class="cp">주소 복사</button>' : ''}</div>
       <div class="sm-tb" role="group" aria-label="매장 정보">${Object.keys(TABS).map(t => `<button data-t="${t}">${t}</button>`).join('')}</div><div class="sm-bd"></div>`;
     const tab = t => { el.querySelector('.sm-bd').innerHTML = TABS[t](); el.querySelectorAll('.sm-tb button').forEach(b => { b.classList.toggle('on', b.dataset.t === t); b.setAttribute('aria-pressed', b.dataset.t === t); });
@@ -274,6 +317,9 @@
     tab('홈');
     el.querySelector('.sm-tb').onclick = e => { const b = e.target.closest('button'); if (b) tab(b.dataset.t); };
     el.querySelector('.x').onclick = () => el.classList.remove('on');
+    const busy = async (f, okMsg, box) => { box.classList.add('busy'); toast(f ? '사진을 올리는 중이에요.' : '사진을 지우는 중이에요.'); try { await setPhoto(s, f); toast(okMsg); } catch (e) { box.classList.remove('busy'); toast('저장하지 못했어요: ' + (e.message || e)); } };
+    const up = el.querySelector('.sm-up input'); up.onchange = () => { const f = up.files && up.files[0]; up.value = ''; if (f) busy(f, `${s.name} 외관사진을 저장했어요.`, up.parentElement); };
+    const dl = el.querySelector('.sm-up.del'); if (dl) dl.onclick = () => { if (confirm(`${s.name} 외관사진을 지울까요?`)) busy(null, '사진을 지웠어요.', dl); };
     const cp = el.querySelector('.cp'); if (cp) cp.onclick = () => navigator.clipboard.writeText(ad).then(() => toast('주소를 복사했어요.'), () => toast('복사하지 못했어요.'));
     el.scrollTop = 0; el.classList.add('on');
   }
