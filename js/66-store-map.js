@@ -73,11 +73,14 @@
   .sm-pin.big .p{left:-29px;top:-71px;width:58px;height:58px;border-width:4px}
   .sm-pin.big .p svg{width:31px;height:31px}
   .sm-pin.big .t{background:var(--c);color:#fff;font-size:14px;padding:5px 13px}
-  .sm-pin.big .w{position:absolute;left:0;top:0;transform-origin:0 0;animation:smDrop .95s ease-in-out}
-  .sm-pin.big .t{animation:smPop .25s .45s backwards}
+  .sm-pin.big .w{position:absolute;left:0;top:0;transform-origin:0 0}
+  .sm-pin.big.drop .w{animation:smDrop .95s ease-in-out}
+  .sm-pin.big.hop .w{animation:smHop .72s ease-in-out}
+  .sm-pin.big.drop .t{animation:smPop .25s .45s backwards}
   .sm-pin .r{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;border:4px solid var(--c);opacity:0;animation:smRing .8s .32s ease-out}
   .sm-pin .r2{animation-delay:.48s}
   @keyframes smDrop{0%{transform:translateY(-420px)}38%{transform:translateY(0) scale(1.25,.7)}54%{transform:translateY(-34px) scale(.92,1.1)}68%{transform:translateY(0) scale(1.14,.84)}80%{transform:translateY(-11px) scale(.97,1.04)}90%{transform:translateY(0) scale(1.05,.94)}100%{transform:none}}
+  @keyframes smHop{0%{transform:scale(.655)}14%{transform:scale(.78,.52)}42%{transform:translateY(-30px) scale(.96,1.06)}64%{transform:translateY(0) scale(1.13,.85)}82%{transform:translateY(-8px) scale(.98,1.03)}100%{transform:none}}
   @keyframes smRing{0%{transform:scale(.2);opacity:.9}100%{transform:scale(2.1);opacity:0}}
   @keyframes smPop{0%{opacity:0}100%{opacity:1}}
   .sm-card{display:none;overflow-y:auto;color:#1e2320;padding:18px 18px 20px;position:relative}
@@ -231,7 +234,7 @@
   }
 
   /* ---------- 핀 · 지역 묶음 ---------- */
-  const pinHtml = (s, big) => `<div class="sm-pin ${big ? 'big' : ''}" style="--c:${KIND[kindOf(s)][1]}">${big ? '<span class="r"></span><span class="r r2"></span>' : ''}<div class="w"><div class="p">${BOWL}</div></div><span class="t">${h(s.name)}</span></div>`;
+  const pinHtml = (s, big) => `<div class="sm-pin ${big ? 'big ' + big : ''}" style="--c:${KIND[kindOf(s)][1]}">${big ? '<span class="r"></span><span class="r r2"></span>' : ''}<div class="w"><div class="p">${BOWL}</div></div><span class="t">${h(s.name)}</span></div>`;
   const icon = html => ({ content: html, anchor: new naver.maps.Point(0, 0) });
   function drawPins(){
     [...M.pins.values(), ...M.bubbles].forEach(m => m.setMap(null)); M.pins.clear(); M.bubbles = [];
@@ -253,7 +256,7 @@
   function sync(){
     if (!M.map) return;
     const near = M.map.getZoom() >= lv(9);
-    M.pins.forEach((m, id) => { const on = near && !(M.drop && M.sel === id); if (!!m.getMap() !== on) m.setMap(on ? M.map : null); });
+    M.pins.forEach((m, id) => { const on = near && M.sel !== id; if (!!m.getMap() !== on) m.setMap(on ? M.map : null); });
     M.bubbles.forEach(m => { if (!!m.getMap() === near) m.setMap(near ? null : M.map); });
   }
   /* 부드럽게 날아가기: 벡터 지도(gl)는 확대를 소수점으로 바꿀 수 있어, 화면마다 직접 움직여 먼 곳도 끊기지 않게 함.
@@ -328,15 +331,19 @@
   const wait = ms => new Promise(r => setTimeout(r, calm() ? 0 : ms));
   async function pick(id){
     const s = M.list.find(x => x.id === id); if (!s) return;
-    clear(); M.sel = id; drawList();
+    const again = M.sel === id && M.drop, old = M.pins.get(id);
+    // 이미 화면에 보이던 핀은 새로 떨어뜨리지 않고 그 자리에서 키움 (겹쳐 보이지 않게)
+    const seen = !again && s.lat && M.map && old && old.getMap() && M.map.getBounds().hasLatLng(LL(s));
+    if (!again) { clear(); M.sel = id; drawList(); sync(); }
     const me = ++M.seq, live = () => me === M.seq && M.map && $('sm-map');
     if (innerWidth <= 760) $('sm-stage').scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
     else $('sm-box').scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+    const put = how => { M.drop = new naver.maps.Marker({ map: M.map, position: LL(s), icon: icon(pinHtml(s, how)), zIndex: 999, title: s.name }); };
+    if (seen) put('hop');
     card(s); panel(true);
     if (!s.lat || !M.map) return;
     await fly(LL(s), M.gl ? 15.4 : 16); if (!live()) return;
-    M.drop = new naver.maps.Marker({ map: M.map, position: LL(s), icon: icon(pinHtml(s, true)), zIndex: 999, title: s.name });
-    sync();
+    if (!M.drop) put('drop');
   }
 
   function card(s){
