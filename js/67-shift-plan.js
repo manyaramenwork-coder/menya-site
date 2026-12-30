@@ -83,6 +83,8 @@
   const weeks = () => { const o = dow(P.ym, 1), n = Math.ceil((o + nDays(P.ym)) / 7); return Array.from({ length: n }, (_, w) => WD.map((_, i) => { const d = w * 7 + i + 1 - o; return d >= 1 && d <= nDays(P.ym) ? d : 0; })); };
   const cnt = (codes, k) => codes.filter(c => (k === 'L' ? LUN : DIN).includes(c)).length;
   const workOf = c => ['F', 'V', 'LV', 'DV'].includes(c) ? 1 : ['L', 'D', 'LW', 'DW'].includes(c) ? .5 : 0;
+  // 본사 지원 줄 이름: 본사 사람이 누르면 본인 이름부터
+  const supName = no => { let n = ''; try { if (['admin', 'hq'].includes(SESSION.user.role)) n = SESSION.user.name || ''; } catch (e) {} return n && ![...P.base, ...P.st.sims].some(r => r.name.startsWith(n)) ? n.slice(0, 12) : `본사 지원 ${no}`; };
   const offOf = (r, cs) => r.kind !== 'staff' ? 0 : cs.reduce((a, c) => a + (c === 'O' ? 1 : c === 'L' || c === 'D' ? .5 : 0), 0);
   // 기준 휴무: 주6일 = 월요일 수, 주5일 = 토·일 수 (빠지는 기간·재직 전후는 뺌)
   const offNeed = (r, ds, cs) => ds.filter((d, i) => cs[i] && cs[i] !== 'X' && (r.wk === 6 ? dow(P.ym, d) === 0 : dow(P.ym, d) >= 5)).length;
@@ -101,7 +103,7 @@
   const txt = (r, c, sh) => r.kind !== 'staff' && 'FLD'.includes(c) ? (sh ? { F:'풀', L:'런', D:'디' } : { F: r.kind === 'pt' ? '풀타임' : '출근', L:'런치', D:'디너' })[c] : (sh ? SHORT : TXT)[c];
   // 칸: 보이는 글자 위에 투명한 목록을 얹음 (좁은 월간 칸에서도 누르면 전체 목록이 나옴)
   const cellSel = (r, c, call, ov, sh) => `<span class="c ${c} ${ov ? 'ov' : ''}">${txt(r, c, sh)}${r.gone ? '' : `<select aria-label="${esc(r.name)} 근무" onchange="${call}">${LIST[r.kind].map(k => `<option value="${k}" ${k === c ? 'selected' : ''}>${txt(r, k)}</option>`).join('')}</select>`}</span>`;
-  const nameCell = r => `<td class="nm"><div>${r.sim ? `<input class="pl-in" value="${esc(r.name)}" maxlength="12" aria-label="이름" onchange="dmPl.name('${r.id}',this.value)">` : `<b>${esc(r.name)}</b>`}<button class="pl-x" title="${r.gone ? '다시 넣기' : '빼보기'}" onclick="dmPl.del('${r.id}')">${r.gone ? '↺' : '✕'}</button>${r.gone ? '' : `<button class="pl-aw" title="여러 날을 한 번에 휴무·월차 등으로 넣기" onclick="dmPl.away('${r.id}')">📅 기간</button>`}</div><small>${esc(work(r))}</small>${r.sim ? '<i class="pl-tag">채용 예정</i>' : r.gone ? '<i class="pl-tag g">빼봄</i>' : ''}${!r.gone && awayTxt(r) ? `<i class="pl-tag g aw">📅 ${awayTxt(r)}</i>` : ''}</td>`;
+  const nameCell = r => `<td class="nm"><div>${r.sim ? `<input class="pl-in" value="${esc(r.name)}" maxlength="12" aria-label="이름" onchange="dmPl.name('${r.id}',this.value)">` : `<b>${esc(r.name)}</b>`}<button class="pl-x" title="${r.gone ? '다시 넣기' : '빼보기'}" onclick="dmPl.del('${r.id}')">${r.gone ? '↺' : '✕'}</button>${r.gone ? '' : `<button class="pl-aw" title="여러 날을 한 번에 휴무·월차 등으로 넣기" onclick="dmPl.away('${r.id}')">📅 기간</button>`}</div><small>${esc(work(r))}</small>${r.sim && r.kind !== 'sup' ? '<i class="pl-tag">채용 예정</i>' : r.gone ? '<i class="pl-tag g">빼봄</i>' : ''}${!r.gone && awayTxt(r) ? `<i class="pl-tag g aw">📅 ${awayTxt(r)}</i>` : ''}</td>`;
   const diff = (a, b) => a === b ? '' : `<i class="${a > b ? 'up' : 'dn'}">${a > b ? '+' : '−'}${Math.abs(a - b)}</i>`;
 
   function weekTable(){
@@ -144,7 +146,7 @@
       <div class="pl-now ${P.st.dirty ? 'd' : ''}">${P.st.plan ? `<b>${esc(P.st.plan.name)}</b> ${P.st.dirty ? '고친 내용이 아직 저장되지 않았어요' : '저장됨 · 본사와 매장이 같이 봐요'}` : P.st.dirty ? '아직 저장하지 않은 안이에요. <b>💾 저장</b>을 눌러야 매장·본사에서 같이 볼 수 있어요' : '지금 직원 그대로예요. 매장·본사에서 저장한 안은 <b>📂 불러오기</b>에서 볼 수 있어요'}</div>
       ${P.view === 'week' ? `<div class="pl-bar pl-wk"><button class="${P.wk ? '' : 'on'}" onclick="dmPl.wk(0)">기본 요일 <small>한 달 전체</small></button>${weeks().map((ds, i) => { const f = ds.filter(Boolean), ch = P.base && [...P.st.sims, ...Object.values(P.st.real)].some(x => f.some(d => (x.ov || {})[key(d)] || awayOf(x, key(d)))); return `<button class="${P.wk === i + 1 ? 'on' : ''}" onclick="dmPl.wk(${i + 1})">${i + 1}주차 <small>${f[0]}~${f[f.length - 1]}일</small>${ch ? '<i title="따로 고친 주"></i>' : ''}</button>`; }).join('')}</div>` : ''}
       <section class="card pl-card">${P.base ? `<div class="pl-sc">${table()}</div>` : '<div class="dm-empty">불러오는 중...</div>'}</section>
-      <div class="pl-bar"><button class="dmb dark" onclick="dmPl.add('staff',6)">+ 주6일 직원</button><button class="dmb dark" onclick="dmPl.add('staff',5)">+ 주5일 직원</button><button class="dmb dark" onclick="dmPl.add('pt')">+ PT</button></div>
+      <div class="pl-bar"><button class="dmb dark" onclick="dmPl.add('staff',6)">+ 주6일 직원</button><button class="dmb dark" onclick="dmPl.add('staff',5)">+ 주5일 직원</button><button class="dmb dark" onclick="dmPl.add('pt')">+ PT</button><button class="dmb" onclick="dmPl.add('sup')">+ 본사 지원</button></div>
       <p class="pl-note">${P.view === 'week' && !P.wk ? '칸을 누르면 휴무·월차·런치·디너·반휴 등을 고를 수 있어요. 여기서 고른 요일대로 <b>한 달 전체</b>가 채워져요. 한 주만 다르게 하려면 위에서 주차를 고르세요.' : `칸을 누르면 목록이 나와요. <b>${P.view === 'week' ? '이 주만' : '그날만'}</b> 따로 바뀌어요(테두리 표시).`} 여러 날을 한 번에 넣으려면 이름 옆 <b>📅 기간</b>을 눌러 주세요.<br>런치·디너는 근무 0.5일, 반휴는 근무 0.5일·휴무 0.5일, 월차·반차는 근무일로 세요 (시프트 관리와 같아요). 짜는 중인 내용은 이 기기에 자동으로 남고, 실제 시프트에는 영향이 없어요.</p>`;
     const s2 = el.querySelector('.pl-sc'); if (s2) s2.scrollLeft = x;
   }
@@ -204,7 +206,7 @@
       Object.keys(e.ov || {}).forEach(k => { if (k >= f && k <= t) delete e.ov[k]; }); save(); window.dmClose(); draw(); say(`${md(f)}~${md(t)} ${TXT[code]}로 넣었어요.`); },
     awayDel(id, i){ const e = edit(id); if (!e || !e.away) return; e.away.splice(i, 1); save(); draw(); this.away(id); },
     add(kind, wk){ if (!P.base) return; P.st.n++; const no = P.st.sims.filter(s => s.kind === kind).length + 1;
-      P.st.sims.push({ id: 's' + P.st.n, name: `새 ${kind === 'pt' ? 'PT' : '직원'} ${no}`, kind, wk: wk || null, away: [], pat: kind === 'pt' ? WD.map(() => 'N') : autoOff(7 - wk), ov: {} }); save(); draw(); if (kind === 'pt') say(P.view === 'week' ? '나오는 요일을 골라 주세요.' : '주간에서 나오는 요일을 고르면 한 달이 채워져요.'); },
+      P.st.sims.push({ id: 's' + P.st.n, name: kind === 'sup' ? supName(no) : `새 ${kind === 'pt' ? 'PT' : '직원'} ${no}`, kind, wk: wk || null, away: [], pat: kind !== 'staff' ? WD.map(() => 'N') : autoOff(7 - wk), ov: {} }); save(); draw(); if (kind === 'sup') say('이름을 고치고, 지원 가는 날만 런치·디너·출근으로 바꿔 주세요.'); if (kind === 'pt') say(P.view === 'week' ? '나오는 요일을 골라 주세요.' : '주간에서 나오는 요일을 고르면 한 달이 채워져요.'); },
     del(id){ const i = P.st.sims.findIndex(s => s.id === id); if (i >= 0) P.st.sims.splice(i, 1); else { const e = edit(id); e.gone = !e.gone; } save(); draw(); },
     name(id, v){ const s = P.st.sims.find(x => x.id === id); if (s && v.trim()) { s.name = v.trim(); save(); } draw(); },
     set(id, i, c){ const e = edit(id), b = P.base.find(x => x.id === id); if (!e) return; e.pat = e.pat || b.pat.slice(); e.pat[i] = c; save(); draw(); },
@@ -212,7 +214,7 @@
     reset(){ if (!confirm(`짜던 내용을 지우고 지금 직원 상태로 돌아갈까요?${P.st.plan ? '\n(저장해 둔 안은 지워지지 않아요)' : ''}`)) return; P.st = blank(); save(true); draw(); },
     // ---------- 저장 · 불러오기 (본사·매장 같이 보기) ----------
     saveAsk(){
-      const pl = P.st.plan, sims = P.st.sims.length, def = pl ? pl.name : `${+P.ym.slice(5)}월${sims ? ` ${sims}명 채용` : ''}`;
+      const pl = P.st.plan, sims = P.st.sims.filter(s => s.kind !== 'sup').length, def = pl ? pl.name : `${+P.ym.slice(5)}월${sims ? ` ${sims}명 채용` : ''}`;
       box('예상 시프트 저장', '저장하면 본사와 이 매장 관리자가 같이 볼 수 있어요. 실제 시프트에는 영향이 없어요.', `<label class="pl-sl">이름<input id="pl-sn" maxlength="40" value="${esc(def)}" placeholder="예: 1월 규리 여행 · 2명 채용"></label>`,
         `<button class="dmb" onclick="dmClose()">닫기</button>${pl ? `<button class="dmb" onclick="dmPl.saveDo(this,true)">새로 하나 더 저장</button><button class="dmb pri" onclick="dmPl.saveDo(this)">덮어쓰기</button>` : '<button class="dmb pri" onclick="dmPl.saveDo(this,true)">저장</button>'}`);
       const i = document.getElementById('pl-sn'); i.focus(); i.select(); },
@@ -242,7 +244,7 @@
       if (!P.base) return; btn.disabled = true; let box;
       try {
         if (!window.html2canvas) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'; s.onload = ok; s.onerror = () => no(new Error('이미지 도구를 불러오지 못했어요')); document.head.append(s); });
-        const st = P.stores.find(s => s.id === P.cur), sims = P.st.sims.map(s => `${s.name} ${work(s)}`), gone = [...rows().filter(r => r.gone).map(r => r.name), ...rows().filter(r => !r.gone && awayTxt(r)).map(r => `${r.name} ${awayTxt(r)}`)];
+        const st = P.stores.find(s => s.id === P.cur), sims = P.st.sims.filter(s => s.kind !== 'sup').map(s => `${s.name} ${work(s)}`), gone = [...rows().filter(r => r.gone).map(r => r.name), ...rows().filter(r => !r.gone && awayTxt(r)).map(r => `${r.name} ${awayTxt(r)}`)];
         box = document.createElement('div'); box.className = 'pl-shot'; box.style.cssText = `position:absolute;left:-10000px;top:0;width:${P.view === 'week' ? 1060 : 1480}px;background:#fff;padding:24px 22px;color:#2f372a`;
         box.innerHTML = `<div style="display:inline-block;font-size:12.5px;font-weight:700;color:#6b3f93;background:#efe6f8;border-radius:6px;padding:4px 10px;margin-bottom:8px">짜본 시프트 · 확정 아님</div><div style="font-size:19px;font-weight:700;margin-bottom:4px"><span style="color:#c62429">${esc(st.name)}</span> 예상 시프트</div><div style="font-size:13px;color:#6b7364;margin-bottom:14px">${P.st.plan ? `<b style="color:#2f372a">${esc(P.st.plan.name)}</b> · ` : ''}${ymTxt()} ${P.view === 'month' ? '· 월간' : P.wk ? wkTxt().replace(' ', ' · ') : '기준 · 요일별'}${sims.length ? ' · 채용: ' + esc(sims.join(', ')) : ''}${gone.length ? ' · 변동: ' + esc(gone.join(', ')) : ''}</div>${table()}`;
         box.querySelectorAll('.pl-in').forEach(i => { const b = document.createElement('b'); b.textContent = i.getAttribute('value'); i.replaceWith(b); });
