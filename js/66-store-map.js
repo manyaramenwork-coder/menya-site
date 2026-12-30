@@ -262,13 +262,15 @@
     clear(); M.sel = id; drawList();
     const me = ++M.seq, live = () => me === M.seq && M.map && $('sm-map');
     if (innerWidth <= 760) $('sm-stage').scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
+    else $('sm-box').scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
     if (!s.lat) { card(s); return; }
     if (!M.map) return card(s);
     const from = M.map.getCenter(), z0 = M.map.getZoom(), Z = 16;
     const far = Math.hypot((s.lat - from.lat()) * 111, (s.lng - from.lng()) * 89); // km
-    // 오른쪽 아래 카드에 가리지 않게 핀을 살짝 왼쪽에 두기
-    const px = 156543.03 * Math.cos(s.lat * Math.PI / 180) / Math.pow(2, Z), side = innerWidth <= 760 ? 0 : Math.min(130, Math.max(0, ($('sm-stage').clientWidth - 200) / 4));
-    const to = new naver.maps.LatLng(s.lat, s.lng + side * px / 89000);
+    // 카드에 가리지 않게: 넓으면 핀을 왼쪽에, 지도가 좁으면 카드 위쪽에 두기
+    const px = 156543.03 * Math.cos(s.lat * Math.PI / 180) / Math.pow(2, Z), sw = $('sm-stage').clientWidth, sh = $('sm-stage').clientHeight, phone = innerWidth <= 760, tight = !phone && sw < 720;
+    const side = phone || tight ? 0 : Math.min(130, (sw - 200) / 4), up = tight ? Math.max(0, sh / 2 - 130) : 0;
+    const to = new naver.maps.LatLng(s.lat - up * px / 111320, s.lng + side * px / 89000);
     if (calm()) { M.map.setCenter(to); M.map.setZoom(Z); }
     else {
       if (far > 4 && z0 > 9) { // 멀면 한 번 쑥 빠졌다가
