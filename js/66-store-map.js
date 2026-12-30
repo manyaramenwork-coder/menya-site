@@ -34,7 +34,7 @@
   #main.sm-on .page-hero,#main.sm-on .pg-guide,#main.sm-on #nh-status,#main.sm-on #nh-today,#main.sm-on #nh-week{display:none!important}
   #main.sm-on{overflow-anchor:none}
   #main:not(.sm-on) #sm-box{display:none}
-  #sm-box{display:grid;grid-template-columns:312px minmax(0,1fr);gap:12px;height:max(620px,calc(100vh - 190px));padding:0!important;margin:0;background:none!important;border:0!important;box-shadow:none!important;border-radius:0;overflow:visible}
+  #sm-box{display:grid;grid-template-columns:312px minmax(0,1fr);gap:12px;height:max(620px,calc(100vh - 226px));padding:0!important;margin:0;background:none!important;border:0!important;box-shadow:none!important;border-radius:0;overflow:visible}
   #sm-box.sm-open:not(.sm-nar){grid-template-columns:312px minmax(0,1fr) 336px}
   .sm-side,.sm-card,.sm-stage{border:1px solid #e2e5dd;border-radius:14px;background:#fff;overflow:hidden;min-height:0}
   .sm-side{display:flex;flex-direction:column}
@@ -106,7 +106,7 @@
   .sm-ft{position:sticky;bottom:-20px;background:#fff;margin:0 -18px -20px;padding:12px 18px 18px;border-top:1px solid #eceee9}
   .sm-ed{display:block;width:100%;margin-top:8px;border:1px solid #c9cec3;background:#fff;border-radius:10px;padding:11px;font-size:14px;font-weight:600;color:#1e2320;cursor:pointer}
   .sm-tabs button:focus-visible,#sm-box button:focus-visible,#sm-box a:focus-visible{outline:2px solid #1b63c6;outline-offset:2px}
-  @media(max-width:760px){.sm-tabs{gap:18px}.sm-tabs strong{font-size:18px;padding-right:16px}.sm-tabs button{font-size:15px}#main.sm-on .sm-tabs em{display:none}#sm-box{display:flex;flex-direction:column;height:auto}.sm-stage{height:52vh;min-height:320px;flex:none;order:1}.sm-card,.sm-nar .sm-card{order:2;overflow:visible}.sm-side,.sm-nar.sm-open .sm-side{display:flex;order:3}.sm-list{overflow:visible}}
+  @media(max-width:760px){.sm-tabs{gap:18px}.sm-tabs strong{font-size:18px;padding-right:16px}.sm-tabs button{font-size:15px}#main.sm-on .sm-tabs em{display:none}#sm-box{display:flex;flex-direction:column;height:auto}.sm-stage{height:52vh;min-height:320px;flex:none;order:1}.sm-card,.sm-nar .sm-card{order:2;overflow:visible}.sm-ft{position:static;border:0;margin:8px 0 0;padding:0}.sm-side,.sm-nar.sm-open .sm-side{display:flex;order:3}.sm-list{overflow:visible}}
   @media(prefers-reduced-motion:reduce){.sm-pin *,.sm-card{animation:none!important;transition:none!important}}
   `;
   document.head.appendChild(st);
@@ -252,7 +252,7 @@
   }
   function sync(){
     if (!M.map) return;
-    const near = M.map.getZoom() >= 9;
+    const near = M.map.getZoom() >= lv(9);
     M.pins.forEach((m, id) => { const on = near && !(M.drop && M.sel === id); if (!!m.getMap() !== on) m.setMap(on ? M.map : null); });
     M.bubbles.forEach(m => { if (!!m.getMap() === near) m.setMap(near ? null : M.map); });
   }
@@ -260,6 +260,8 @@
      한 화면이 늦게 그려지면 그만큼 천천히 가고(건너뛰지 않음), 손으로 지도를 잡으면 멈춤 */
   const mx = (la, ln) => [(ln + 180) / 360, (1 - Math.log(Math.tan(la * Math.PI / 180) + 1 / Math.cos(la * Math.PI / 180)) / Math.PI) / 2];
   const unmx = (x, y) => new naver.maps.LatLng(Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180 / Math.PI, x * 360 - 180);
+  // 벡터 지도는 같은 숫자라도 한 단계 더 가깝게 보여서 맞춰 줌
+  const TS = () => M.gl ? 512 : 256, lv = z => M.gl ? z - 1 : z;
   const jump = (c, z) => { M.map.setZoom(z, false); M.map.setCenter(c); };
   function fly(c1, z1){
     const map = M.map, me = M.seq, c0 = map.getCenter(), z0 = map.getZoom();
@@ -272,7 +274,7 @@
       }
       map.morph(c1, Math.round(z1), { duration: 900 }); return wait(980);
     }
-    const W = Math.max(300, $('sm-stage').clientWidth), a = mx(c0.lat(), c0.lng()), b = mx(c1.lat(), c1.lng()), w0 = W / (256 * 2 ** z0), w1 = W / (256 * 2 ** z1), u = Math.hypot(b[0] - a[0], b[1] - a[1]), R = 1.4;
+    const W = Math.max(300, $('sm-stage').clientWidth), a = mx(c0.lat(), c0.lng()), b = mx(c1.lat(), c1.lng()), w0 = W / (TS() * 2 ** z0), w1 = W / (TS() * 2 ** z1), u = Math.hypot(b[0] - a[0], b[1] - a[1]), R = 1.4;
     let at, S;
     if (u < w0 * 1e-3) { S = Math.abs(Math.log(w1 / w0)) / R; at = q => [q, w0 * (w1 / w0) ** q]; }
     else {
@@ -290,7 +292,7 @@
         t += last ? Math.min(40, now - last) : 0; last = now;
         const p = Math.min(1, t / T); if (p >= 1) { jump(c1, z1); return end(); }
         const q = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2, v = at(q);
-        jump(unmx(a[0] + (b[0] - a[0]) * v[0], a[1] + (b[1] - a[1]) * v[0]), Math.log2(W / (256 * v[1])));
+        jump(unmx(a[0] + (b[0] - a[0]) * v[0], a[1] + (b[1] - a[1]) * v[0]), Math.log2(W / (TS() * v[1])));
         requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
@@ -299,7 +301,7 @@
   function fit(l, max, now){
     const p = l.map(s => mx(s.lat, s.lng)), xs = p.map(v => v[0]), ys = p.map(v => v[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     const st = $('sm-stage'), w = Math.max(120, st.clientWidth - 150), hh = Math.max(120, st.clientHeight - 170);
-    let z = Math.max(6, Math.min(max || 14, Math.log2(Math.min(w / Math.max(1e-9, x1 - x0), hh / Math.max(1e-9, y1 - y0)) / 256)));
+    let z = Math.max(lv(6), Math.min(lv(max || 14), Math.log2(Math.min(w / Math.max(1e-9, x1 - x0), hh / Math.max(1e-9, y1 - y0)) / TS())));
     if (!M.gl) z = Math.floor(z);
     const c = unmx((x0 + x1) / 2, (y0 + y1) / 2);
     return now ? jump(c, z) : fly(c, z);
@@ -329,7 +331,7 @@
     else $('sm-box').scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
     card(s); panel(true);
     if (!s.lat || !M.map) return;
-    await fly(LL(s), 16); if (!live()) return;
+    await fly(LL(s), M.gl ? 15.4 : 16); if (!live()) return;
     M.drop = new naver.maps.Marker({ map: M.map, position: LL(s), icon: icon(pinHtml(s, true)), zIndex: 999, title: s.name });
     sync();
   }
@@ -384,7 +386,7 @@
       if ($('sm-box') !== box) return;
       const el = $('sm-map'); el.innerHTML = '';
       M.gl = !!window.__nvGL && (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } })();
-      M.map = new naver.maps.Map(el, { center: new naver.maps.LatLng(36.4, 127.7), zoom: 7, minZoom: 6, gl: M.gl, scaleControl: false, mapDataControl: false, zoomControl: true, zoomControlOptions: { position: naver.maps.Position.TOP_RIGHT, style: naver.maps.ZoomControlStyle.SMALL } });
+      M.map = new naver.maps.Map(el, { center: new naver.maps.LatLng(36.4, 127.7), zoom: lv(7), minZoom: lv(6), gl: M.gl, scaleControl: false, mapDataControl: false, zoomControl: true, zoomControlOptions: { position: naver.maps.Position.TOP_RIGHT, style: naver.maps.ZoomControlStyle.SMALL } });
       naver.maps.Event.addListener(M.map, 'zoom_changed', sync);
       drawList(); drawPins(); home(true);
     } catch (e) {
