@@ -34,7 +34,7 @@
   #main.sm-on .page-hero,#main.sm-on .pg-guide,#main.sm-on #nh-status,#main.sm-on #nh-today,#main.sm-on #nh-week{display:none!important}
   #main.sm-on{overflow-anchor:none}
   #main:not(.sm-on) #sm-box{display:none}
-  #sm-box{display:grid;grid-template-columns:312px minmax(0,1fr);gap:12px;height:max(620px,calc(100vh - 226px));padding:0!important;margin:0;background:none!important;border:0!important;box-shadow:none!important;border-radius:0;overflow:visible}
+  #sm-box{display:grid;grid-template-columns:312px minmax(0,1fr);gap:12px;height:max(620px,calc(100vh - 248px));padding:0!important;margin:0;background:none!important;border:0!important;box-shadow:none!important;border-radius:0;overflow:visible}
   #sm-box.sm-open:not(.sm-nar){grid-template-columns:312px minmax(0,1fr) 336px}
   .sm-side,.sm-card,.sm-stage{border:1px solid #e2e5dd;border-radius:14px;background:#fff;overflow:hidden;min-height:0}
   .sm-side{display:flex;flex-direction:column}
@@ -284,10 +284,13 @@
     }
     const T = Math.max(500, Math.min(2600, Math.abs(S) * 330));
     return new Promise(ok => {
-      let t = 0, last = 0, hand = false; const el = $('sm-map'), stop = () => { hand = true; };
+      let t = 0, last = 0, hand = false, done = false; const el = $('sm-map'), stop = () => { hand = true; };
       el.addEventListener('pointerdown', stop, { once: true }); el.addEventListener('wheel', stop, { once: true, passive: true });
-      const end = () => { el.removeEventListener('pointerdown', stop); el.removeEventListener('wheel', stop); ok(); };
+      // 창이 가려지거나 너무 느리면 기다리지 않고 바로 도착
+      const late = setTimeout(() => { if (done) return; if (!hand && me === M.seq && map === M.map && el.isConnected) jump(c1, z1); end(); }, T * 1.6 + 400);
+      const end = () => { if (done) return; done = true; clearTimeout(late); el.removeEventListener('pointerdown', stop); el.removeEventListener('wheel', stop); ok(); };
       const step = now => {
+        if (done) return;
         if (hand || me !== M.seq || map !== M.map || !el.isConnected) return end();
         t += last ? Math.min(40, now - last) : 0; last = now;
         const p = Math.min(1, t / T); if (p >= 1) { jump(c1, z1); return end(); }
