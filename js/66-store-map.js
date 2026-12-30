@@ -25,33 +25,42 @@
   /* ---------- 스타일 ---------- */
   const st = document.createElement('style');
   st.textContent = `
-  .sm-tabs{display:flex;gap:6px;margin:0 0 14px}
-  .sm-tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 18px;color:#5d6656;font-size:13px;font-weight:600;cursor:pointer}
-  .sm-tabs button.on{background:var(--brand);border-color:var(--brand);color:#fff}
-  #main.sm-on #nh-status,#main.sm-on #nh-today,#main.sm-on #nh-week{display:none!important}
+  .sm-tabs{display:flex;align-items:stretch;gap:26px;margin:0 0 16px;border-bottom:1px solid #dfe2da}
+  .sm-tabs strong{display:none;font-size:21px;font-weight:700;letter-spacing:-.5px;color:#1e2320;align-items:center;padding-right:26px;margin:6px 0 10px;border-right:1px solid #dfe2da}
+  .sm-tabs button{border:0;background:none;padding:12px 2px 13px;color:#5f665b;font-size:16px;font-weight:600;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+  .sm-tabs button.on{border-color:var(--brand);color:#b51d23}
+  .sm-tabs em{display:none;margin-left:auto;align-self:center;font-style:normal;font-size:14px;color:#5f665b}.sm-tabs em b{color:#b51d23;font-size:16px}
+  #main.sm-on .sm-tabs strong{display:flex}#main.sm-on .sm-tabs em{display:block}
+  #main.sm-on .page-hero,#main.sm-on .pg-guide,#main.sm-on #nh-status,#main.sm-on #nh-today,#main.sm-on #nh-week{display:none!important}
   #main.sm-on{overflow-anchor:none}
   #main:not(.sm-on) #sm-box{display:none}
-  #sm-box{position:relative;display:grid;grid-template-columns:300px minmax(0,1fr);height:max(620px,calc(100vh - 150px));padding:0!important;overflow:hidden;border-radius:14px}
-  .sm-side{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:#fff}
-  .sm-find{display:flex;align-items:center;gap:9px;margin:16px 16px 12px;border:2px solid var(--brand);border-radius:8px;padding:0 12px}
-  .sm-find svg{width:18px;height:18px;flex:none;color:var(--brand)}
-  .sm-q{border:0;background:none;outline:none;flex:1;min-width:0;padding:11px 0;font-size:15px;font-weight:600;color:#1e2320}
-  .sm-q::placeholder{font-weight:400;color:#7b8078}
-  .sm-f{display:flex;gap:6px;padding:0 16px 14px;flex-wrap:wrap;border-bottom:1px solid #eceee9}
-  .sm-f button{border:1px solid #dcdfd9;background:#fff;border-radius:999px;padding:6px 11px;font-size:13px;color:#3d433b;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+  #sm-box{display:grid;grid-template-columns:312px minmax(0,1fr);gap:12px;height:max(620px,calc(100vh - 248px));padding:0!important;margin:0;background:none!important;border:0!important;box-shadow:none!important;border-radius:0;overflow:visible}
+  #sm-box.sm-open:not(.sm-nar){grid-template-columns:312px minmax(0,1fr) 336px}
+  .sm-side,.sm-card,.sm-stage{border:1px solid #e2e5dd;border-radius:14px;background:#fff;overflow:hidden;min-height:0}
+  .sm-side{display:flex;flex-direction:column}
+  .sm-side h2{font-size:18px;font-weight:700;margin:18px 18px 12px;color:#1e2320;letter-spacing:-.3px}
+  .sm-find{display:flex;align-items:center;gap:9px;margin:0 16px 12px;border:1px solid #d3d7ce;border-radius:9px;padding:0 12px}
+  .sm-find:focus-within{border-color:#1e2320}
+  .sm-find svg{width:18px;height:18px;flex:none;color:#4d5349}
+  .sm-q{border:0;background:none;outline:none;flex:1;min-width:0;padding:11px 0;font-size:14px;color:#1e2320}
+  .sm-q::placeholder{color:#737a70}
+  .sm-f{display:flex;gap:4px;padding:0 16px 14px;border-bottom:1px solid #eceee9;flex-wrap:wrap}
+  .sm-f button{border:1px solid #dcdfd9;background:#fff;border-radius:999px;padding:6px 7px;font-size:12px;letter-spacing:-.3px;color:#3d433b;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
   .sm-f button.on{background:#262b28;border-color:#262b28;color:#fff}
-  .sm-f i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+  .sm-f i,.sm-dot{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none;display:inline-block}
   .sm-list{overflow-y:auto;flex:1;min-height:0}
-  .sm-it{width:100%;border:0;border-bottom:1px solid #eceee9;background:none;text-align:left;display:flex;gap:12px;padding:15px 16px;cursor:pointer;font-size:13px;line-height:1.55;color:#3d433b}
-  .sm-it:hover{background:#f8f9f6}.sm-it.on{background:#fdf1ee}
-  .sm-it>span{flex:1;min-width:0}
-  .sm-it b{font-size:16px;font-weight:700;color:var(--c);margin-right:5px}
-  .sm-it small{font-size:12px;color:#737a70}
-  .sm-it p{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sm-it{position:relative;width:100%;border:0;border-bottom:1px solid #eceee9;background:none;text-align:left;display:flex;gap:12px;padding:14px 16px 14px 18px;cursor:pointer;font-size:13px;line-height:1.55;color:#4d5349}
+  .sm-it:hover{background:#f8f9f6}.sm-it.on{background:#fdf0ee}
+  .sm-it.on::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--brand)}
+  .sm-it>span:first-child{flex:1;min-width:0}
+  .sm-it b{font-size:17px;font-weight:700;color:#1e2320;margin-right:7px;letter-spacing:-.4px}
+  .sm-it p{margin:2px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sm-tag{display:inline-block;border:1px solid;border-radius:999px;font-size:11px;font-weight:600;padding:1px 8px;vertical-align:2px;color:var(--c);background:#fff}
+  .sm-it .th{width:84px;height:64px;border-radius:9px;flex:none;align-self:center}
   .sm-it .th,.sm-ph{background-size:cover;background-position:center;background-color:#eee}
-  .sm-it .th{width:64px;height:64px;border-radius:10px;flex:none;align-self:center}
-  .sm-ok{font-weight:700;color:#1d2420}.sm-no{font-weight:700;color:#c62429}
-  .sm-stage{position:relative;min-width:0;background:#e9f0e3;overflow:hidden}
+  .sm-st{display:inline-flex;align-items:center;gap:6px;color:#1e2320}.sm-st b{font-size:inherit;margin:0;letter-spacing:0;color:inherit;font-weight:700}
+  .sm-st.ok{--c:#2c8a45}.sm-st.no{--c:#c62429;color:#a01b21}.sm-st.un{--c:#a3a99d;color:#5f665b}
+  .sm-stage{position:relative;min-width:0;background:#e9f0e3}
   .sm-map{position:relative;width:100%;height:100%}
   .sm-all{position:absolute;right:58px;top:10px;z-index:5;border:0;border-radius:999px;background:#fff;color:#2d3726;font-size:13px;font-weight:600;padding:10px 16px;box-shadow:0 2px 10px #0003;cursor:pointer}
   .sm-msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:13px;color:#5d6656;line-height:1.7;padding:20px}
@@ -64,37 +73,43 @@
   .sm-pin.big .p{left:-29px;top:-71px;width:58px;height:58px;border-width:4px}
   .sm-pin.big .p svg{width:31px;height:31px}
   .sm-pin.big .t{background:var(--c);color:#fff;font-size:14px;padding:5px 13px}
-  .sm-pin.big .w{position:absolute;left:0;top:0;transform-origin:0 0;animation:smDrop .95s ease-in-out}
-  .sm-pin.big .t{animation:smPop .25s .45s backwards}
+  .sm-pin.big .w{position:absolute;left:0;top:0;transform-origin:0 0}
+  .sm-pin.big.drop .w{animation:smDrop .95s ease-in-out}
+  .sm-pin.big.hop .w{animation:smHop .72s ease-in-out}
+  .sm-pin.big.drop .t{animation:smPop .25s .45s backwards}
   .sm-pin .r{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;border:4px solid var(--c);opacity:0;animation:smRing .8s .32s ease-out}
   .sm-pin .r2{animation-delay:.48s}
   @keyframes smDrop{0%{transform:translateY(-420px)}38%{transform:translateY(0) scale(1.25,.7)}54%{transform:translateY(-34px) scale(.92,1.1)}68%{transform:translateY(0) scale(1.14,.84)}80%{transform:translateY(-11px) scale(.97,1.04)}90%{transform:translateY(0) scale(1.05,.94)}100%{transform:none}}
+  @keyframes smHop{0%{transform:scale(.655)}14%{transform:scale(.78,.52)}42%{transform:translateY(-30px) scale(.96,1.06)}64%{transform:translateY(0) scale(1.13,.85)}82%{transform:translateY(-8px) scale(.98,1.03)}100%{transform:none}}
   @keyframes smRing{0%{transform:scale(.2);opacity:.9}100%{transform:scale(2.1);opacity:0}}
   @keyframes smPop{0%{opacity:0}100%{opacity:1}}
-  .sm-card{position:absolute;right:16px;bottom:16px;width:310px;max-height:calc(100% - 32px);z-index:6;background:#fff;border-radius:18px;box-shadow:0 10px 34px #0004;overflow-y:auto;transform:translateY(calc(100% + 30px));visibility:hidden;transition:transform .38s cubic-bezier(.2,1.2,.4,1),visibility .38s;color:#1e2320}
-  .sm-card.on{transform:none;visibility:visible}
-  .sm-hd{background:var(--c);color:#fff;padding:15px 18px;display:flex;gap:12px;align-items:center}
-  .sm-hd .ico{width:44px;height:44px;border-radius:50%;background:#ffffff33;display:grid;place-items:center;flex:none}
-  .sm-hd .ico svg{width:26px;height:26px}
-  .sm-hd strong{display:block;font-size:18px;font-weight:700;line-height:1.3}
-  .sm-hd small{font-size:12px;color:#fff}
-  .sm-hd .x{margin-left:auto;align-self:flex-start;border:0;background:none;color:#fff;font-size:26px;line-height:1;cursor:pointer;padding:0 4px;font-weight:300}
-  .sm-ph{position:relative;height:132px}
-  .sm-up{position:absolute;left:10px;bottom:10px;border:0;border-radius:999px;background:#fff;color:#1e2320;font-size:12px;font-weight:600;padding:7px 12px;cursor:pointer;box-shadow:0 1px 6px #0004}
-  .sm-up.del{left:auto;right:10px}.sm-up.busy{opacity:.5;pointer-events:none}
+  .sm-card{display:none;overflow-y:auto;color:#1e2320;padding:18px 18px 20px;position:relative}
+  .sm-open .sm-card{display:block;animation:smIn .28s ease-out}
+  .sm-nar.sm-open .sm-side{display:none}.sm-nar .sm-card{order:-1}
+  @keyframes smIn{0%{opacity:0;transform:translateX(18px)}100%{opacity:1;transform:none}}
+  .sm-card .x{position:absolute;right:12px;top:10px;border:0;background:none;color:#1e2320;font-size:32px;font-weight:300;line-height:1;cursor:pointer;padding:4px 8px}
+  .sm-card .sm-tag{font-size:12px;padding:4px 11px;vertical-align:0}
+  .sm-card strong{display:block;font-size:26px;font-weight:700;letter-spacing:-.8px;line-height:1.25;margin:11px 0 2px}
+  .sm-card .ar{font-size:14px;color:#5f665b}
+  .sm-now{display:flex;width:fit-content;margin:11px 0 14px;border-radius:999px;padding:6px 13px;font-size:14px;background:#f1f3ee}
+  .sm-now.ok{background:#e4f3e7;color:#1c5c30}.sm-now.no{background:#fdebe8}
+  .sm-ph{height:170px;border-radius:12px}
+  .sm-pb{display:flex;justify-content:center;gap:7px;margin:10px 0 8px}
+  .sm-up{display:inline-flex;align-items:center;gap:7px;border:1px solid #d3d7ce;border-radius:9px;background:#fff;color:#1e2320;font-size:13px;font-weight:600;padding:9px 15px;cursor:pointer;position:relative}
+  .sm-up svg{width:16px;height:16px}.sm-up:hover,.sm-ed:hover{background:#f6f7f3}
+  .sm-up.busy{opacity:.5;pointer-events:none}
   .sm-up input{position:absolute;opacity:0;width:1px;height:1px}.sm-up:focus-within{outline:2px solid #1b63c6;outline-offset:2px}
-  .sm-bd{padding:14px 18px 18px;font-size:13px}
-  .sm-now{display:inline-block;border-radius:999px;padding:5px 11px;font-size:12px;background:#f3f1ea;color:#4d5547;margin-bottom:11px}
-  .sm-now.ok{background:#e5f3e8;color:#1f6238}.sm-now.no{background:#fdebe6;color:#a01b21}.sm-now b{font-weight:700}
-  .sm-bd dl{display:grid;grid-template-columns:62px minmax(0,1fr);gap:7px 8px;margin:0 0 14px;line-height:1.5}
-  .sm-bd dt{color:#7d7461}.sm-bd dd{margin:0}.sm-bd dd a{color:inherit}.sm-bd dd small{display:block;font-size:12px;color:#737a70}
-  .sm-nv{display:flex;align-items:center;justify-content:center;gap:8px;background:#03a94d;color:#fff;border-radius:11px;padding:12px;font-weight:700;font-size:14px;text-decoration:none}
+  .sm-card dl{display:grid;grid-template-columns:86px minmax(0,1fr);margin:0 0 4px;font-size:14px;line-height:1.5}
+  .sm-card dt,.sm-card dd{margin:0;padding:9px 2px;border-bottom:1px solid #eceee9}.sm-card dt{color:#5f665b}
+  .sm-card dd a{color:inherit}.sm-card dd small{display:block;font-size:13px;color:#5f665b}
+  .sm-nv{display:flex;align-items:center;justify-content:center;gap:9px;background:#03a94d;color:#fff;border-radius:10px;padding:13px;font-weight:700;font-size:15px;text-decoration:none}
   .sm-nv:hover{background:#028f41}
-  .sm-nv i{font-style:normal;background:#fff;color:#03a94d;border-radius:5px;width:19px;height:19px;display:grid;place-items:center;font-size:13px;font-weight:800}
-  .sm-nv.none{background:#f3f1ea;color:#6b6350;font-weight:500;font-size:13px}
-  .sm-ed{display:block;width:100%;margin-top:8px;border:1px solid #dfe3d9;background:#fff;border-radius:11px;padding:10px;font-size:13px;color:#4d5547;cursor:pointer}
+  .sm-nv i{font-style:normal;background:#fff;color:#03a94d;border-radius:5px;width:21px;height:21px;display:grid;place-items:center;font-size:14px;font-weight:800}
+  .sm-nv.none{background:#f1f3ee;color:#5f665b;font-weight:500;font-size:14px}
+  .sm-ft{position:sticky;bottom:-20px;background:#fff;margin:0 -18px -20px;padding:12px 18px 18px;border-top:1px solid #eceee9}
+  .sm-ed{display:block;width:100%;margin-top:8px;border:1px solid #c9cec3;background:#fff;border-radius:10px;padding:11px;font-size:14px;font-weight:600;color:#1e2320;cursor:pointer}
   .sm-tabs button:focus-visible,#sm-box button:focus-visible,#sm-box a:focus-visible{outline:2px solid #1b63c6;outline-offset:2px}
-  @media(max-width:760px){#sm-box{display:flex;flex-direction:column;height:auto}.sm-stage{height:52vh;min-height:320px;flex:none;order:1}.sm-card{order:2;max-height:none;position:static;width:auto;box-shadow:none;border-radius:0;border-bottom:8px solid #f0f2ed;display:none}.sm-card.on{display:block}.sm-side{order:3;border-right:0}.sm-list{overflow:visible}}
+  @media(max-width:760px){.sm-tabs{gap:18px}.sm-tabs strong{font-size:18px;padding-right:16px}.sm-tabs button{font-size:15px}#main.sm-on .sm-tabs em{display:none}#sm-box{display:flex;flex-direction:column;height:auto}.sm-stage{height:52vh;min-height:320px;flex:none;order:1}.sm-card,.sm-nar .sm-card{order:2;overflow:visible}.sm-ft{position:static;border:0;margin:8px 0 0;padding:0}.sm-side,.sm-nar.sm-open .sm-side{display:flex;order:3}.sm-list{overflow:visible}}
   @media(prefers-reduced-motion:reduce){.sm-pin *,.sm-card{animation:none!important;transition:none!important}}
   `;
   document.head.appendChild(st);
@@ -107,7 +122,7 @@
     loading = new Promise((ok, no) => {
       const fail = () => { loading = null; no(new Error('네이버 지도를 불러오지 못했어요.')); };
       const s = document.createElement('script');
-      s.src = 'https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=' + NAVER_ID + '&submodules=geocoder';
+      s.src = 'https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=' + NAVER_ID + '&submodules=geocoder,gl'; window.__nvGL = true;
       s.onload = () => { const t = Date.now(); (function wait(){ if (window.naver && naver.maps && naver.maps.Service) ok(); else if (Date.now() - t > 8000) (window.naver && naver.maps && naver.maps.Map ? ok() : fail()); else setTimeout(wait, 100); })(); };
       s.onerror = fail;
       document.head.appendChild(s);
@@ -158,7 +173,7 @@
     if (error) { if (path) SB.storage.from(BUCKET).remove([path]).then(() => {}, () => {}); throw error; }
     if (data && data.old) SB.storage.from(BUCKET).remove([data.old]).then(() => {}, () => {});
     s.photo = path; s.photoUrl = ''; await signAll([s]);
-    drawList(); if (M.sel === s.id && $('sm-card') && $('sm-card').classList.contains('on')) card(s);
+    drawList(); if (M.sel === s.id && $('sm-card') && $('sm-box').classList.contains('sm-open')) card(s);
   }
   const bg = u => `background-image:url('${h(u)}')`;
 
@@ -204,7 +219,7 @@
     const lo = (x.lastOrderTimes || [])[0]; if (lo && mins(lo.time) > n) return ['ok', '영업 중', `${lo.time}에 라스트오더`];
     return ['ok', '영업 중', `${x.businessHours.end}에 영업 종료`];
   }
-  const nowHtml = s => { const n = nowOf(s); return `<span class="${n[0] ? 'sm-' + n[0] : ''}">${h(n[1])}</span>${n[2] ? ' · ' + h(n[2]) : ''}`; };
+  const stHtml = (s, short) => { const n = nowOf(s); return `<span class="sm-st ${n[0] || 'un'}"><i class="sm-dot"></i><span><b>${h(n[1])}</b>${n[2] && !short ? ' · ' + h(n[2]) : ''}</span></span>`; };
   const PIC = ['/bg_0.jpg', '/bg_1.jpg'];
 
   const placeUrl = s => /^https:\/\//.test(s.place_url || '') ? s.place_url : s.place_id ? (innerWidth > 760 ? `https://map.naver.com/p/entry/place/${encodeURIComponent(s.place_id)}` : `https://m.place.naver.com/restaurant/${encodeURIComponent(s.place_id)}/home`) : '';
@@ -214,12 +229,12 @@
   function drawList(){
     const box = $('sm-list'); if (!box) return;
     const ord = [...AREAS.map(a => a[0]), '위치 미등록'], own = s => kindOf(s) === 'own' ? 0 : 1;
-    box.innerHTML = shown().sort((a, b) => own(a) - own(b) || ord.indexOf(areaOf(a)) - ord.indexOf(areaOf(b))).map(s => `<button class="sm-it ${M.sel === s.id ? 'on' : ''}" data-id="${s.id}" style="--c:${KIND[kindOf(s)][1]}"><span><b>${h(s.name)}</b><small>${KIND[kindOf(s)][0]}</small><p>${nowHtml(s)}</p><p>${h(s.addr || s.addr2) || '주소 미등록'}</p></span><span class="th" style="flex:none;${bg(s.photoUrl || PIC[s.id % 2])}"></span></button>`).join('') || '<div class="bi-empty">찾는 매장이 없어요.</div>';
+    box.innerHTML = shown().sort((a, b) => own(a) - own(b) || ord.indexOf(areaOf(a)) - ord.indexOf(areaOf(b))).map(s => `<button class="sm-it ${M.sel === s.id ? 'on' : ''}" data-id="${s.id}"><span><b>${h(s.name)}</b><span class="sm-tag" style="--c:${KIND[kindOf(s)][1]}">${KIND[kindOf(s)][0]}</span><p>${stHtml(s, 1)}</p><p>${h(s.addr || s.addr2) || '주소 미등록'}</p></span><span class="th" style="${bg(s.photoUrl || PIC[s.id % 2])}"></span></button>`).join('') || '<div class="bi-empty">찾는 매장이 없어요.</div>';
     document.querySelectorAll('.sm-f button').forEach(b => { b.classList.toggle('on', b.dataset.k === M.kind); b.setAttribute('aria-pressed', b.dataset.k === M.kind); });
   }
 
   /* ---------- 핀 · 지역 묶음 ---------- */
-  const pinHtml = (s, big) => `<div class="sm-pin ${big ? 'big' : ''}" style="--c:${KIND[kindOf(s)][1]}">${big ? '<span class="r"></span><span class="r r2"></span>' : ''}<div class="w"><div class="p">${BOWL}</div></div><span class="t">${h(s.name)}</span></div>`;
+  const pinHtml = (s, big) => `<div class="sm-pin ${big ? 'big ' + big : ''}" style="--c:${KIND[kindOf(s)][1]}">${big ? '<span class="r"></span><span class="r r2"></span>' : ''}<div class="w"><div class="p">${BOWL}</div></div><span class="t">${h(s.name)}</span></div>`;
   const icon = html => ({ content: html, anchor: new naver.maps.Point(0, 0) });
   function drawPins(){
     [...M.pins.values(), ...M.bubbles].forEach(m => m.setMap(null)); M.pins.clear(); M.bubbles = [];
@@ -233,58 +248,102 @@
     g.forEach((l, a) => {
       const c = l.some(s => kindOf(s) === 'own') ? '#c62429' : l.every(s => kindOf(s) === 'dlv') ? KIND.dlv[1] : KIND.fc[1];
       const m = new naver.maps.Marker({ position: new naver.maps.LatLng(l.reduce((t, s) => t + s.lat, 0) / l.length, l.reduce((t, s) => t + s.lng, 0) / l.length), icon: icon(`<div class="sm-bub" style="--c:${c}"><b>${l.length}</b>${a}</div>`), title: `${a} ${l.length}곳` });
-      naver.maps.Event.addListener(m, 'click', () => { if (l.length === 1) return pick(l[0].id); clear(); M.seq++; fit(l, 14); });
+      naver.maps.Event.addListener(m, 'click', () => { if (l.length === 1) return pick(l[0].id); M.seq++; clear(); panel(false); fit(l, 14); });
       M.bubbles.push(m);
     });
     sync();
   }
   function sync(){
     if (!M.map) return;
-    const near = M.map.getZoom() >= 9;
-    M.pins.forEach((m, id) => { const on = near && !(M.drop && M.sel === id); if (!!m.getMap() !== on) m.setMap(on ? M.map : null); });
+    const near = M.map.getZoom() >= lv(9);
+    M.pins.forEach((m, id) => { const on = near && M.sel !== id; if (!!m.getMap() !== on) m.setMap(on ? M.map : null); });
     M.bubbles.forEach(m => { if (!!m.getMap() === near) m.setMap(near ? null : M.map); });
   }
-  function fit(l, max){
-    const b = new naver.maps.LatLngBounds(LL(l[0]), LL(l[0])); l.forEach(s => b.extend(LL(s)));
-    M.map.fitBounds(b, { top: 90, right: 60, bottom: 60, left: 60, maxZoom: max || 14 });
+  /* 부드럽게 날아가기: 벡터 지도(gl)는 확대를 소수점으로 바꿀 수 있어, 화면마다 직접 움직여 먼 곳도 끊기지 않게 함.
+     한 화면이 늦게 그려지면 그만큼 천천히 가고(건너뛰지 않음), 손으로 지도를 잡으면 멈춤 */
+  const mx = (la, ln) => [(ln + 180) / 360, (1 - Math.log(Math.tan(la * Math.PI / 180) + 1 / Math.cos(la * Math.PI / 180)) / Math.PI) / 2];
+  const unmx = (x, y) => new naver.maps.LatLng(Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180 / Math.PI, x * 360 - 180);
+  // 벡터 지도는 같은 숫자라도 한 단계 더 가깝게 보여서 맞춰 줌
+  const TS = () => M.gl ? 512 : 256, lv = z => M.gl ? z - 1 : z;
+  const jump = (c, z) => { M.map.setZoom(z, false); M.map.setCenter(c); };
+  function fly(c1, z1){
+    const map = M.map, me = M.seq, c0 = map.getCenter(), z0 = map.getZoom();
+    if (calm()) { jump(c1, z1); return Promise.resolve(); }
+    if (!M.gl) {
+      const far = Math.hypot((c1.lat() - c0.lat()) * 111, (c1.lng() - c0.lng()) * 89);
+      if (far > 4 && z0 > 9 && z1 > 9) {
+        map.morph(new naver.maps.LatLng((c1.lat() + c0.lat()) / 2, (c1.lng() + c0.lng()) / 2), Math.max(7, Math.min(Math.round(z0), Math.round(14 - Math.log2(far)))), { duration: 550 });
+        return wait(600).then(() => { if (me !== M.seq) return; map.morph(c1, Math.round(z1), { duration: 900 }); return wait(980); });
+      }
+      map.morph(c1, Math.round(z1), { duration: 900 }); return wait(980);
+    }
+    const W = Math.max(300, $('sm-stage').clientWidth), a = mx(c0.lat(), c0.lng()), b = mx(c1.lat(), c1.lng()), w0 = W / (TS() * 2 ** z0), w1 = W / (TS() * 2 ** z1), u = Math.hypot(b[0] - a[0], b[1] - a[1]), R = 1.4;
+    let at, S;
+    if (u < w0 * 1e-3) { S = Math.abs(Math.log(w1 / w0)) / R; at = q => [q, w0 * (w1 / w0) ** q]; }
+    else {
+      const rr = i => { const w = i ? w1 : w0, B = (w1 * w1 - w0 * w0 + (i ? -1 : 1) * R ** 4 * u * u) / (2 * w * R * R * u); return Math.log(Math.sqrt(B * B + 1) - B); };
+      const r0 = rr(0); S = (rr(1) - r0) / R;
+      at = q => { const s = q * S; return [w0 * (Math.cosh(r0) * Math.tanh(r0 + R * s) - Math.sinh(r0)) / (R * R) / u, w0 * Math.cosh(r0) / Math.cosh(r0 + R * s)]; };
+    }
+    const T = Math.max(500, Math.min(2600, Math.abs(S) * 330));
+    return new Promise(ok => {
+      let t = 0, last = 0, hand = false, done = false; const el = $('sm-map'), stop = () => { hand = true; };
+      el.addEventListener('pointerdown', stop, { once: true }); el.addEventListener('wheel', stop, { once: true, passive: true });
+      // 창이 가려지거나 너무 느리면 기다리지 않고 바로 도착
+      const late = setTimeout(() => { if (done) return; if (!hand && me === M.seq && map === M.map && el.isConnected) jump(c1, z1); end(); }, T * 1.6 + 400);
+      const end = () => { if (done) return; done = true; clearTimeout(late); el.removeEventListener('pointerdown', stop); el.removeEventListener('wheel', stop); ok(); };
+      const step = now => {
+        if (done) return;
+        if (hand || me !== M.seq || map !== M.map || !el.isConnected) return end();
+        t += last ? Math.min(40, now - last) : 0; last = now;
+        const p = Math.min(1, t / T); if (p >= 1) { jump(c1, z1); return end(); }
+        const q = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2, v = at(q);
+        jump(unmx(a[0] + (b[0] - a[0]) * v[0], a[1] + (b[1] - a[1]) * v[0]), Math.log2(W / (TS() * v[1])));
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
   }
+  function fit(l, max, now){
+    const p = l.map(s => mx(s.lat, s.lng)), xs = p.map(v => v[0]), ys = p.map(v => v[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const st = $('sm-stage'), w = Math.max(120, st.clientWidth - 150), hh = Math.max(120, st.clientHeight - 170);
+    let z = Math.max(lv(6), Math.min(lv(max || 14), Math.log2(Math.min(w / Math.max(1e-9, x1 - x0), hh / Math.max(1e-9, y1 - y0)) / TS())));
+    if (!M.gl) z = Math.floor(z);
+    const c = unmx((x0 + x1) / 2, (y0 + y1) / 2);
+    return now ? jump(c, z) : fly(c, z);
+  }
+  // 정보 칸을 열고 닫으면 지도 크기를 다시 맞춤
+  function panel(on){
+    const b = $('sm-box'); if (!b) return;
+    b.classList.toggle('sm-nar', b.clientWidth < 1040);
+    b.classList.toggle('sm-open', on);
+    resize();
+  }
+  function resize(){ const e = $('sm-map'); if (M.map && e && e.clientWidth) { const c = M.map.getCenter(); M.map.setSize(new naver.maps.Size(e.parentElement.clientWidth, e.parentElement.clientHeight)); M.map.setCenter(c); } }
+  let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const b = $('sm-box'); if (b && M.view === 'map' && b.clientWidth) panel(b.classList.contains('sm-open')); }, 120); });
   function clear(){
     M.sel = 0; if (M.drop) { M.drop.setMap(null); M.drop = null; }
-    $('sm-card') && $('sm-card').classList.remove('on');
     drawList(); sync();
   }
-  function home(){ clear(); M.seq++; const l = M.list.filter(s => s.lat); if (l.length) fit(l, 8); }
+  function home(now){ M.seq++; clear(); panel(false); const l = shown().filter(s => s.lat); if (l.length) fit(l, 8, now); }
 
   /* ---------- 날아가서 꽂기 ---------- */
   const wait = ms => new Promise(r => setTimeout(r, calm() ? 0 : ms));
   async function pick(id){
     const s = M.list.find(x => x.id === id); if (!s) return;
-    clear(); M.sel = id; drawList();
+    const again = M.sel === id && M.drop, old = M.pins.get(id);
+    // 이미 화면에 보이던 핀은 새로 떨어뜨리지 않고 그 자리에서 키움 (겹쳐 보이지 않게)
+    const seen = !again && s.lat && M.map && old && old.getMap() && M.map.getBounds().hasLatLng(LL(s));
+    if (!again) { clear(); M.sel = id; drawList(); sync(); }
     const me = ++M.seq, live = () => me === M.seq && M.map && $('sm-map');
     if (innerWidth <= 760) $('sm-stage').scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
     else $('sm-box').scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
-    if (!s.lat) { card(s); return; }
-    if (!M.map) return card(s);
-    const from = M.map.getCenter(), z0 = M.map.getZoom(), Z = 16;
-    const far = Math.hypot((s.lat - from.lat()) * 111, (s.lng - from.lng()) * 89); // km
-    // 카드에 가리지 않게: 넓으면 핀을 왼쪽에, 지도가 좁으면 카드 위쪽에 두기
-    const px = 156543.03 * Math.cos(s.lat * Math.PI / 180) / Math.pow(2, Z), sw = $('sm-stage').clientWidth, sh = $('sm-stage').clientHeight, phone = innerWidth <= 760, tight = !phone && sw < 720;
-    const side = phone || tight ? 0 : Math.min(130, (sw - 200) / 4), up = tight ? Math.max(0, sh / 2 - 130) : 0;
-    const to = new naver.maps.LatLng(s.lat - up * px / 111320, s.lng + side * px / 89000);
-    if (calm()) { M.map.setCenter(to); M.map.setZoom(Z); }
-    else {
-      if (far > 4 && z0 > 9) { // 멀면 한 번 쑥 빠졌다가
-        const out = Math.max(7, Math.min(z0, Math.round(14 - Math.log2(far))));
-        M.map.morph(new naver.maps.LatLng((s.lat + from.lat()) / 2, (s.lng + from.lng()) / 2), out, { duration: 550, easing: 'easeOutCubic' });
-        await wait(600); if (!live()) return;
-      }
-      M.map.morph(to, Z, { duration: 900, easing: 'easeOutCubic' });
-      await wait(980); if (!live()) return;
-    }
-    M.drop = new naver.maps.Marker({ map: M.map, position: LL(s), icon: icon(pinHtml(s, true)), zIndex: 999, title: s.name });
-    sync();
-    await wait(820); if (!live()) return;
-    card(s);
+    const put = how => { M.drop = new naver.maps.Marker({ map: M.map, position: LL(s), icon: icon(pinHtml(s, how)), zIndex: 999, title: s.name }); };
+    if (seen) put('hop');
+    card(s); panel(true);
+    if (!s.lat || !M.map) return;
+    await fly(LL(s), M.gl ? 15.4 : 16); if (!live()) return;
+    if (!M.drop) put('drop');
   }
 
   function card(s){
@@ -292,43 +351,43 @@
     const k = KIND[kindOf(s)], pu = placeUrl(s), ad = s.addr || s.addr2, today = dowOf(M.today);
     const tel = s.store_phone || '', ph = s.phone || '', fmt = v => h(window.mmTel ? mmTel(v) : v), no = v => String(v).replace(/[^0-9]/g, '');
     const row = (a, b) => b ? `<dt>${a}</dt><dd>${b}</dd>` : '';
-    const line = x => { if (!x) return '등록 없음'; if (!x.businessHours) return h(x.description || '휴무');
-      const br = (x.breakHours || []).map(v => `${v.start}~${v.end} 브레이크타임`), lo = (x.lastOrderTimes || []).map(v => `${v.time} 라스트오더`);
-      return `${h(x.businessHours.start)}~${h(x.businessHours.end)}${br.concat(lo).map(v => `<small>${h(v)}</small>`).join('')}`; };
     const future = (s.days || []).filter(d => d.day >= M.today).map(d => `${+d.day.slice(5, 7)}/${+d.day.slice(8, 10)}(${dowOf(d.day)})`).join(', ');
-    const rest = s.skip ? '네이버 확인 제외' : ((s.regular || []).length ? '매주 ' + s.regular.map(h).join(', ') + '요일' : '정기휴무 등록 없음') + (future ? `<small>임시휴무 ${future}</small>` : '');
+    const rest = s.skip ? '네이버 확인 제외' : ((s.regular || []).length ? '매주 ' + s.regular.map(h).join(', ') + '요일' : '정기휴무 없음') + (future ? `<small>임시휴무 ${future}</small>` : '');
     const x = dayRow(s, today), n = nowOf(s);
-    el.style.setProperty('--c', k[1]);
-    el.innerHTML = `<div class="sm-hd"><span class="ico">${BOWL}</span><div><strong>${h(s.name)}</strong><small>${k[0]} 매장 · ${areaOf(s)}</small></div><button class="x" aria-label="닫기">×</button></div>
-      <div class="sm-ph" style="${bg(s.photoUrl || PIC[s.id % 2])}"><label class="sm-up">${s.photoUrl ? '사진 바꾸기' : '외관사진 올리기'}<input type="file" accept="image/*"></label>${s.photo ? '<button class="sm-up del">지우기</button>' : ''}</div>
-      <div class="sm-bd"><span class="sm-now ${n[0]}"><b>${h(n[1])}</b>${n[2] ? ' · ' + h(n[2]) : ''}</span><dl>
-        ${row('영업시간', x ? line(x) : '')}${row('휴무', rest)}${row('매장 전화', tel && `<a href="tel:${no(tel)}">${fmt(tel)}</a>`)}
-        ${row('점주', [h(s.owner), ph && `<a href="tel:${no(ph)}">${fmt(ph)}</a>`].filter(Boolean).join(' · '))}
+    const hr = x && x.businessHours, br = hr && (x.breakHours || []).map(v => h(`${v.start}~${v.end}`)).join(', '), lo = hr && (x.lastOrderTimes || []).map(v => h(v.time)).join(', ');
+    const CAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>';
+    el.innerHTML = `<button class="x" aria-label="닫기">×</button><span class="sm-tag" style="--c:${k[1]}">${k[0]} 매장</span><strong>${h(s.name)}</strong><span class="ar">${areaOf(s)}</span>
+      <div class="sm-now ${n[0]}">${stHtml(s)}</div>
+      <div class="sm-ph" style="${bg(s.photoUrl || PIC[s.id % 2])}"></div>
+      <div class="sm-pb"><label class="sm-up">${CAM}${s.photo ? '외관사진 변경' : '외관사진 올리기'}<input type="file" accept="image/*"></label>${s.photo ? '<button class="sm-up del">지우기</button>' : ''}</div>
+      <dl>${row('영업시간', hr ? h(`${hr.start}~${hr.end}`) : x ? h(x.description || '휴무') : '')}${row('브레이크타임', br)}${row('라스트오더', lo)}${row('휴무', rest)}
+        ${row('매장 전화', tel && `<a href="tel:${no(tel)}">${fmt(tel)}</a>`)}${row('점주', [h(s.owner), ph && `<a href="tel:${no(ph)}">${fmt(ph)}</a>`].filter(Boolean).join(' · '))}
         ${row('주소', ad ? h(ad) : '아직 등록 안 됨<small>주소를 등록하면 지도에 나타나요.</small>')}</dl>
-        ${pu ? `<a class="sm-nv" href="${h(pu)}" target="_blank" rel="noopener"><i>N</i>네이버 플레이스 보기</a>` : '<span class="sm-nv none">네이버 플레이스 없는 매장</span>'}
-        <button class="sm-ed">매장 정보 전체 보기 · 수정</button></div>`;
+      <div class="sm-ft">${pu ? `<a class="sm-nv" href="${h(pu)}" target="_blank" rel="noopener"><i>N</i>네이버 플레이스 보기</a>` : '<span class="sm-nv none">네이버 플레이스 없는 매장</span>'}
+      <button class="sm-ed">매장 정보 전체 보기 · 수정</button></div>`;
     el.querySelector('.sm-ed').onclick = () => { try { nhStore(s.id); } catch (e) { toast('휴무 정보를 불러오는 중이에요. 잠시 뒤에 다시 눌러 주세요.'); } };
-    el.querySelector('.x').onclick = () => el.classList.remove('on');
+    el.querySelector('.x').onclick = () => panel(false);
     const busy = async (f, okMsg, box) => { box.classList.add('busy'); toast(f ? '사진을 올리는 중이에요.' : '사진을 지우는 중이에요.'); try { await setPhoto(s, f); toast(okMsg); } catch (e) { box.classList.remove('busy'); toast('저장하지 못했어요: ' + (e.message || e)); } };
     const up = el.querySelector('.sm-up input'); up.onchange = () => { const f = up.files && up.files[0]; up.value = ''; if (f) busy(f, `${s.name} 외관사진을 저장했어요.`, up.parentElement); };
     const dl = el.querySelector('.sm-up.del'); if (dl) dl.onclick = () => { if (confirm(`${s.name} 외관사진을 지울까요?`)) busy(null, '사진을 지웠어요.', dl); };
-    el.scrollTop = 0; el.classList.add('on');
+    el.scrollTop = 0;
   }
   /* ---------- 화면 ---------- */
   async function openMap(){
     const box = $('sm-box'); if (!box) return;
     if (M.map) { try { M.map.destroy(); } catch (e) {} }
-    Object.assign(M, { map: null, sel: 0, kind: '', q: '', bubbles: [], drop: null }); M.pins.clear(); const me = ++M.seq;
+    box.classList.remove('sm-open'); Object.assign(M, { map: null, sel: 0, kind: '', q: '', bubbles: [], drop: null }); M.pins.clear(); const me = ++M.seq;
     box.innerHTML = '<div class="bi-empty" style="grid-column:1/-1;align-self:center">매장 지도를 불러오는 중...</div>';
     try { await loadData(); } catch (e) { console.warn('매장 지도 자료 실패', e); if ($('sm-box') === box) box.innerHTML = '<div class="bi-empty" style="grid-column:1/-1;align-self:center">매장 정보를 불러오지 못했어요. 새로고침해 주세요.</div>'; return; }
     if ($('sm-box') !== box || me !== M.seq) return;
     const n = k => M.list.filter(s => kindOf(s) === k).length;
-    box.innerHTML = `<div class="sm-side"><label class="sm-find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input class="sm-q" id="sm-q" type="search" placeholder="매장 이름·지역 찾기" aria-label="매장 찾기"></label>
+    box.innerHTML = `<div class="sm-side"><h2>매장 목록</h2><label class="sm-find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input class="sm-q" id="sm-q" type="search" placeholder="매장 이름·지역 찾기" aria-label="매장 찾기"></label>
         <div class="sm-f"><button data-k="">전체 ${M.list.length}</button>${Object.entries(KIND).map(([k, v]) => `<button data-k="${k}" style="--c:${v[1]}"><i></i>${v[0]} ${n(k)}</button>`).join('')}</div><div class="sm-list" id="sm-list"></div></div>
       <div class="sm-stage" id="sm-stage"><div class="sm-map" id="sm-map"><div class="sm-msg">지도를 불러오는 중...</div></div><button class="sm-all">전국 보기</button></div><div class="sm-card" id="sm-card"></div>`;
-    drawList();
+    const cnt = document.querySelector('.sm-tabs em'); if (cnt) cnt.innerHTML = `영업 중인 매장 <b>${M.list.length}곳</b>`;
+    panel(false); drawList();
     $('sm-list').onclick = e => { const b = e.target.closest('.sm-it'); if (b) pick(Number(b.dataset.id)); };
-    const again = () => { M.seq++; clear(); if (M.map) drawPins(); };
+    const again = () => { M.seq++; clear(); panel(false); if (M.map) drawPins(); };
     box.querySelector('.sm-f').onclick = e => { const b = e.target.closest('button'); if (b) { M.kind = b.dataset.k; again(); if (M.map) home(); } };
     $('sm-q').oninput = e => { M.q = e.target.value.trim(); again(); };
     box.querySelector('.sm-all').onclick = () => M.map && home();
@@ -336,9 +395,10 @@
       await loadNaver(); await findMissing();
       if ($('sm-box') !== box) return;
       const el = $('sm-map'); el.innerHTML = '';
-      M.map = new naver.maps.Map(el, { center: new naver.maps.LatLng(36.4, 127.7), zoom: 7, minZoom: 6, scaleControl: false, mapDataControl: false, zoomControl: true, zoomControlOptions: { position: naver.maps.Position.TOP_RIGHT, style: naver.maps.ZoomControlStyle.SMALL } });
+      M.gl = !!window.__nvGL && (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } })();
+      M.map = new naver.maps.Map(el, { center: new naver.maps.LatLng(36.4, 127.7), zoom: lv(7), minZoom: lv(6), gl: M.gl, scaleControl: false, mapDataControl: false, zoomControl: true, zoomControlOptions: { position: naver.maps.Position.TOP_RIGHT, style: naver.maps.ZoomControlStyle.SMALL } });
       naver.maps.Event.addListener(M.map, 'zoom_changed', sync);
-      drawList(); drawPins(); home();
+      drawList(); drawPins(); home(true);
     } catch (e) {
       console.warn('매장 지도 실패', e);
       if ($('sm-map')) $('sm-map').innerHTML = '<div class="sm-msg">지도를 불러오지 못했어요.<br>새로고침해도 같으면 알려 주세요. 매장을 누르면 정보는 볼 수 있어요.</div>';
@@ -357,7 +417,7 @@
     const r = goSm.apply(this, arguments);
     const main = $('main'); if (main) main.classList.remove('sm-on');
     if (p === PAGE && can() && $('nh-status')) {
-      $('nh-status').insertAdjacentHTML('beforebegin', `<div class="sm-tabs" role="group" aria-label="보기 방식"><button data-v="week" onclick="smView('week')">휴무표</button><button data-v="map" onclick="smView('map')">매장 지도</button></div><section class="card" id="sm-box"></section>`);
+      $('nh-status').insertAdjacentHTML('beforebegin', `<div class="sm-tabs" role="group" aria-label="보기 방식"><strong>가맹점 현황</strong><button data-v="week" onclick="smView('week')">휴무표</button><button data-v="map" onclick="smView('map')">매장 지도</button><em></em></div><section class="card" id="sm-box"></section>`);
       setView('week');
     }
     return r;
