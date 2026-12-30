@@ -2,7 +2,8 @@
    직영점 관리 > 예상 시프트 (2026-12-30)
    - 채용·퇴사하면 요일별·날짜별 인원이 어떻게 되는지 짜보는 화면. 주간(기본 요일) → 한 달 자동 채움 → 월간에서 하루씩 고침
    - 주차별로 따로 고치기, 여행·휴가처럼 오래 빠지는 기간 넣기 (2026-12-30 추가)
-   - 실제 시프트에는 쓰지 않음: shift_counter(읽기 전용)만 읽고, 짠 내용은 이 기기(localStorage)에만 저장
+   - 실제 시프트에는 쓰지 않음: shift_counter(읽기 전용)만 읽고, 짜는 중인 내용은 이 기기(localStorage)에 자동 저장
+   - 💾 저장 / 📂 불러오기: 서버(shift_plans)에 이름 붙여 저장 → 본사와 그 매장 관리자가 같이 봄 (2026-12-30 추가)
      ※ shift_data는 안 열어 본 달을 새로 만들기 때문에 여기서 부르지 않음
    - 본사·관리자·매장 관리자만 (매장 관리자는 자기 매장만: dm_boot)
    ========================================================== */
@@ -27,11 +28,12 @@
   const counter = ym => (P.cache[ym] = P.cache[ym] || rpc('shift_counter', { p_ym: ym }).catch(e => { delete P.cache[ym]; throw e; }));
 
   // ---------- 저장 (이 기기에만) ----------
-  const blank = () => ({ sims: [], real: {}, n: 0 });
+  const blank = () => ({ sims: [], real: {}, n: 0, plan: null, dirty: false });
   function load(){ try { const v2 = localStorage.getItem(KEY + P.cur), v1 = v2 ? null : localStorage.getItem(OLD + P.cur);
-    P.st = Object.assign(blank(), JSON.parse(v2 || v1 || '{}'));
+    const raw = JSON.parse(v2 || v1 || '{}'); P.st = Object.assign(blank(), raw);
+    if (raw.dirty === undefined) P.st.dirty = !!((raw.sims || []).length || Object.keys(raw.real || {}).length); // 저장 기능 전에 짜던 내용
     if (v1) { const up = c => ({ L:'LW', D:'DW' }[c] || c); [...P.st.sims, ...Object.values(P.st.real)].forEach(x => { if (x.kind !== 'staff') return; if (x.pat) x.pat = x.pat.map(up); Object.keys(x.ov || {}).forEach(k => { x.ov[k] = up(x.ov[k]); }); }); } } catch (e) { P.st = blank(); } }
-  function save(){ try { localStorage.setItem(KEY + P.cur, JSON.stringify(P.st)); } catch (e) {} }
+  function save(clean){ P.st.dirty = !clean; try { localStorage.setItem(KEY + P.cur, JSON.stringify(P.st)); } catch (e) {} }
 
   // ---------- 지금 직원: 그 달 명단 + 평소 요일 ----------
   function patOf(cells, ym, sid, kind){ // 요일마다 가장 많이 나온 근무
@@ -138,11 +140,12 @@
       ${P.stores.length > 1 ? `<div class="pl-seg">${P.stores.map(s => `<button class="${s.id === P.cur ? 'on' : ''}" onclick="dmPl.store(${s.id})">${esc(s.name)}</button>`).join('')}</div>` : `<b class="pl-one">${esc((P.stores[0] || {}).name || '')}</b>`}
       <div class="pl-seg"><button class="${P.view === 'week' ? 'on' : ''}" onclick="dmPl.view('week')">주간</button><button class="${P.view === 'month' ? 'on' : ''}" onclick="dmPl.view('month')">월간</button></div>
       <div class="pl-ym"><button onclick="dmPl.ym(-1)" aria-label="이전 달">‹</button><b>${ymTxt()}</b><button onclick="dmPl.ym(1)" aria-label="다음 달">›</button></div>
-      <span style="flex:1"></span><button class="dmb" onclick="dmPl.reset()">↺ 처음부터</button><button class="dmb" onclick="dmPl.shot(this)">📷 이미지로 저장</button></div>
+      <span style="flex:1"></span><button class="dmb" onclick="dmPl.reset()">↺ 처음부터</button><button class="dmb" onclick="dmPl.shot(this)">📷 이미지로 저장</button><button class="dmb" onclick="dmPl.openList()">📂 불러오기</button><button class="dmb pri" onclick="dmPl.saveAsk()">💾 저장</button></div>
+      <div class="pl-now ${P.st.dirty ? 'd' : ''}">${P.st.plan ? `<b>${esc(P.st.plan.name)}</b> ${P.st.dirty ? '고친 내용이 아직 저장되지 않았어요' : '저장됨 · 본사와 매장이 같이 봐요'}` : P.st.dirty ? '아직 저장하지 않은 안이에요. <b>💾 저장</b>을 눌러야 매장·본사에서 같이 볼 수 있어요' : '지금 직원 그대로예요. 매장·본사에서 저장한 안은 <b>📂 불러오기</b>에서 볼 수 있어요'}</div>
       ${P.view === 'week' ? `<div class="pl-bar pl-wk"><button class="${P.wk ? '' : 'on'}" onclick="dmPl.wk(0)">기본 요일 <small>한 달 전체</small></button>${weeks().map((ds, i) => { const f = ds.filter(Boolean), ch = P.base && [...P.st.sims, ...Object.values(P.st.real)].some(x => f.some(d => (x.ov || {})[key(d)] || awayOf(x, key(d)))); return `<button class="${P.wk === i + 1 ? 'on' : ''}" onclick="dmPl.wk(${i + 1})">${i + 1}주차 <small>${f[0]}~${f[f.length - 1]}일</small>${ch ? '<i title="따로 고친 주"></i>' : ''}</button>`; }).join('')}</div>` : ''}
       <section class="card pl-card">${P.base ? `<div class="pl-sc">${table()}</div>` : '<div class="dm-empty">불러오는 중...</div>'}</section>
       <div class="pl-bar"><button class="dmb dark" onclick="dmPl.add('staff',6)">+ 주6일 직원</button><button class="dmb dark" onclick="dmPl.add('staff',5)">+ 주5일 직원</button><button class="dmb dark" onclick="dmPl.add('pt')">+ PT</button></div>
-      <p class="pl-note">${P.view === 'week' && !P.wk ? '칸을 누르면 휴무·월차·런치·디너·반휴 등을 고를 수 있어요. 여기서 고른 요일대로 <b>한 달 전체</b>가 채워져요. 한 주만 다르게 하려면 위에서 주차를 고르세요.' : `칸을 누르면 목록이 나와요. <b>${P.view === 'week' ? '이 주만' : '그날만'}</b> 따로 바뀌어요(테두리 표시).`} 여러 날을 한 번에 넣으려면 이름 옆 <b>📅 기간</b>을 눌러 주세요.<br>런치·디너는 근무 0.5일, 반휴는 근무 0.5일·휴무 0.5일, 월차·반차는 근무일로 세요 (시프트 관리와 같아요). 짠 내용은 이 기기에만 저장되고 실제 시프트에는 영향이 없어요.</p>`;
+      <p class="pl-note">${P.view === 'week' && !P.wk ? '칸을 누르면 휴무·월차·런치·디너·반휴 등을 고를 수 있어요. 여기서 고른 요일대로 <b>한 달 전체</b>가 채워져요. 한 주만 다르게 하려면 위에서 주차를 고르세요.' : `칸을 누르면 목록이 나와요. <b>${P.view === 'week' ? '이 주만' : '그날만'}</b> 따로 바뀌어요(테두리 표시).`} 여러 날을 한 번에 넣으려면 이름 옆 <b>📅 기간</b>을 눌러 주세요.<br>런치·디너는 근무 0.5일, 반휴는 근무 0.5일·휴무 0.5일, 월차·반차는 근무일로 세요 (시프트 관리와 같아요). 짜는 중인 내용은 이 기기에 자동으로 남고, 실제 시프트에는 영향이 없어요.</p>`;
     const s2 = el.querySelector('.pl-sc'); if (s2) s2.scrollLeft = x;
   }
   async function refresh(){
@@ -163,6 +166,12 @@
   }
 
   // ---------- 동작 ----------
+  function box(title, sub, body, foot){
+    if (window.dmClose) window.dmClose();
+    const m = document.createElement('div'); m.id = 'dm-modal';
+    m.innerHTML = `<div class="dm-mbg" onclick="dmClose()"></div><div class="dm-mbox" role="dialog" aria-modal="true" aria-label="${title}"><div class="dm-mh"><strong>${title}</strong><button class="dm-x" onclick="dmClose()" aria-label="닫기">✕</button></div><div class="dm-msub">${sub}</div><div class="dm-mbody">${body}</div><div class="dm-mfoot">${foot}</div></div>`;
+    document.body.append(m);
+  }
   // 고칠 대상: 가상 직원은 그대로, 지금 직원은 바꾼 부분만 따로 저장
   function edit(id){
     const s = P.st.sims.find(x => x.id === id); if (s) { s.ov = s.ov || {}; return s; }
@@ -200,14 +209,42 @@
     name(id, v){ const s = P.st.sims.find(x => x.id === id); if (s && v.trim()) { s.name = v.trim(); save(); } draw(); },
     set(id, i, c){ const e = edit(id), b = P.base.find(x => x.id === id); if (!e) return; e.pat = e.pat || b.pat.slice(); e.pat[i] = c; save(); draw(); },
     setD(id, d, c){ const e = edit(id), r = rows().find(x => x.id === id); if (!e || !r) return; if (c === baseAt(r, d)) delete e.ov[key(d)]; else e.ov[key(d)] = c; save(); draw(); },
-    reset(){ if (!confirm('짜던 내용을 지우고 지금 직원 상태로 돌아갈까요?')) return; P.st = blank(); save(); draw(); },
+    reset(){ if (!confirm(`짜던 내용을 지우고 지금 직원 상태로 돌아갈까요?${P.st.plan ? '\n(저장해 둔 안은 지워지지 않아요)' : ''}`)) return; P.st = blank(); save(true); draw(); },
+    // ---------- 저장 · 불러오기 (본사·매장 같이 보기) ----------
+    saveAsk(){
+      const pl = P.st.plan, sims = P.st.sims.length, def = pl ? pl.name : `${+P.ym.slice(5)}월${sims ? ` ${sims}명 채용` : ''}`;
+      box('예상 시프트 저장', '저장하면 본사와 이 매장 관리자가 같이 볼 수 있어요. 실제 시프트에는 영향이 없어요.', `<label class="pl-sl">이름<input id="pl-sn" maxlength="40" value="${esc(def)}" placeholder="예: 1월 규리 여행 · 2명 채용"></label>`,
+        `<button class="dmb" onclick="dmClose()">닫기</button>${pl ? `<button class="dmb" onclick="dmPl.saveDo(this,true)">새로 하나 더 저장</button><button class="dmb pri" onclick="dmPl.saveDo(this)">덮어쓰기</button>` : '<button class="dmb pri" onclick="dmPl.saveDo(this,true)">저장</button>'}`);
+      const i = document.getElementById('pl-sn'); i.focus(); i.select(); },
+    async saveDo(btn, fresh){
+      const name = document.getElementById('pl-sn').value.trim(); if (!name) return say('이름을 적어 주세요.');
+      const pl = fresh ? null : P.st.plan, store = P.cur, bs = [...btn.parentElement.children]; bs.forEach(b => { b.disabled = true; });
+      try {
+        const { sims, real, n } = P.st;
+        const d = await rpc('shift_plan_save', { p_store: store, p_name: name, p_data: { sims, real, n, ym: P.ym }, p_id: pl ? pl.id : null, p_rev: pl ? pl.rev : null });
+        if (P.cur === store) { P.st.plan = d; save(true); draw(); } if (window.dmClose) window.dmClose(); say('저장했어요. 본사와 매장에서 불러오기로 볼 수 있어요.');
+      } catch (e) { bs.forEach(b => { b.disabled = false; }); say((e && e.message) || '저장하지 못했어요.'); } },
+    async openList(){
+      box('저장한 예상 시프트', `${esc((P.stores.find(x => x.id === P.cur) || {}).name || '')} · 본사와 매장이 같이 봐요`, '<div id="pl-ls" class="dm-empty sm">불러오는 중...</div>', '<button class="dmb" onclick="dmClose()">닫기</button>');
+      try { P.list = await rpc('shift_plan_list', { p_store: P.cur }); }
+      catch (e) { const el = document.getElementById('pl-ls'); if (el) el.textContent = '불러오지 못했어요: ' + ((e && e.message) || '다시 시도해 주세요'); return; }
+      const el = document.getElementById('pl-ls'); if (!el) return; el.className = '';
+      el.innerHTML = P.list.length ? P.list.map(x => `<div class="pl-al"><div><b>${esc(x.name)}</b>${P.st.plan && P.st.plan.id === x.id ? '<i class="pl-tag">열려 있음</i>' : ''}<small>${x.data.ym ? `${+x.data.ym.slice(0, 4)}년 ${+x.data.ym.slice(5)}월 · ` : ''}${esc(x.by || '')} · ${esc(x.at)} 저장</small></div><span><button class="dmb sm dark" onclick="dmPl.openDo(${x.id})">열기</button> <button class="dmb sm" onclick="dmPl.delDo(${x.id})">삭제</button></span></div>`).join('') : '<div class="dm-empty sm">아직 저장한 안이 없어요.</div>'; },
+    openDo(id){
+      const x = (P.list || []).find(y => y.id === id); if (!x) return;
+      if (P.st.dirty && !confirm('지금 짜던 내용 중 저장하지 않은 것이 있어요. 버리고 열까요?')) return;
+      const d = JSON.parse(JSON.stringify(x.data || {})); P.st = Object.assign(blank(), { sims: d.sims || [], real: d.real || {}, n: d.n || 0, plan: { id: x.id, name: x.name, rev: x.rev } });
+      if (/^\d{4}-\d{2}$/.test(d.ym || '')) P.ym = d.ym; P.wk = 0; save(true); if (window.dmClose) window.dmClose(); refresh(); },
+    async delDo(id){
+      const x = (P.list || []).find(y => y.id === id); if (!x || !confirm(`'${x.name}'을(를) 지울까요? 본사와 매장 모두에서 없어지고 되돌릴 수 없어요.`)) return;
+      try { await rpc('shift_plan_del', { p_id: id }); if (P.st.plan && P.st.plan.id === id) { P.st.plan = null; save(); draw(); } say('지웠어요.'); this.openList(); } catch (e) { say((e && e.message) || '지우지 못했어요.'); } },
     async shot(btn){
       if (!P.base) return; btn.disabled = true; let box;
       try {
         if (!window.html2canvas) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'; s.onload = ok; s.onerror = () => no(new Error('이미지 도구를 불러오지 못했어요')); document.head.append(s); });
         const st = P.stores.find(s => s.id === P.cur), sims = P.st.sims.map(s => `${s.name} ${work(s)}`), gone = [...rows().filter(r => r.gone).map(r => r.name), ...rows().filter(r => !r.gone && awayTxt(r)).map(r => `${r.name} ${awayTxt(r)}`)];
         box = document.createElement('div'); box.className = 'pl-shot'; box.style.cssText = `position:absolute;left:-10000px;top:0;width:${P.view === 'week' ? 1060 : 1480}px;background:#fff;padding:24px 22px;color:#2f372a`;
-        box.innerHTML = `<div style="display:inline-block;font-size:12.5px;font-weight:700;color:#6b3f93;background:#efe6f8;border-radius:6px;padding:4px 10px;margin-bottom:8px">짜본 시프트 · 확정 아님</div><div style="font-size:19px;font-weight:700;margin-bottom:4px"><span style="color:#c62429">${esc(st.name)}</span> 예상 시프트</div><div style="font-size:13px;color:#6b7364;margin-bottom:14px">${ymTxt()} ${P.view === 'month' ? '· 월간' : P.wk ? wkTxt().replace(' ', ' · ') : '기준 · 요일별'}${sims.length ? ' · 채용: ' + esc(sims.join(', ')) : ''}${gone.length ? ' · 변동: ' + esc(gone.join(', ')) : ''}</div>${table()}`;
+        box.innerHTML = `<div style="display:inline-block;font-size:12.5px;font-weight:700;color:#6b3f93;background:#efe6f8;border-radius:6px;padding:4px 10px;margin-bottom:8px">짜본 시프트 · 확정 아님</div><div style="font-size:19px;font-weight:700;margin-bottom:4px"><span style="color:#c62429">${esc(st.name)}</span> 예상 시프트</div><div style="font-size:13px;color:#6b7364;margin-bottom:14px">${P.st.plan ? `<b style="color:#2f372a">${esc(P.st.plan.name)}</b> · ` : ''}${ymTxt()} ${P.view === 'month' ? '· 월간' : P.wk ? wkTxt().replace(' ', ' · ') : '기준 · 요일별'}${sims.length ? ' · 채용: ' + esc(sims.join(', ')) : ''}${gone.length ? ' · 변동: ' + esc(gone.join(', ')) : ''}</div>${table()}`;
         box.querySelectorAll('.pl-in').forEach(i => { const b = document.createElement('b'); b.textContent = i.getAttribute('value'); i.replaceWith(b); });
         box.querySelectorAll('.pl-x,.pl-aw').forEach(x => x.remove()); box.querySelectorAll('tr.gone').forEach(x => x.remove());
         box.querySelectorAll('.c select').forEach(x => x.remove()); box.querySelectorAll('.c.ov').forEach(x => x.classList.remove('ov'));
@@ -267,6 +304,7 @@
   .pl-t .c.X{background:repeating-linear-gradient(135deg,#eceee7 0 6px,#f6f7f2 6px 12px);color:#8a9181}.pl-t .na{color:#c3c8ba;font-size:11px}.pl-t .low{color:#c62429!important}
   .pl-aw{border:1px solid #dfe3d9;background:#fff;color:#6b7364;border-radius:5px;font-size:10.5px;padding:2px 5px;cursor:pointer;font-family:inherit;white-space:nowrap}.pl-aw:hover{border-color:#a3262c;color:#a3262c}.pl-tag.aw{display:inline-block;margin:2px 0 0;white-space:nowrap}
   .pl-wk{gap:6px}.pl-wk button{position:relative;border:1px solid #dfe3d9;background:#fff;border-radius:8px;padding:7px 12px;font:600 12.5px/1.3 inherit;font-family:inherit;color:#3c4537;cursor:pointer}.pl-wk button small{font-weight:400;color:#8a9181;font-size:11px;margin-left:3px}.pl-wk .on{background:#2d3726;border-color:#2d3726;color:#fff}.pl-wk .on small{color:#c9d2c3}.pl-wk i{position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#6b3f93}
+  .pl-now{font-size:12px;color:#6b7364;background:#f0f2ea;border-radius:8px;padding:8px 13px;margin-bottom:12px}.pl-now b{color:#2f372a}.pl-now.d{background:#fff6e2;color:#8a5a00}.pl-al small{display:block;color:#8a9181;font-size:11px;margin-top:2px}.pl-al span{white-space:nowrap;margin-left:10px}.pl-sl{display:grid;gap:6px;font-size:12px;color:#6b7364}.pl-sl input{border:1px solid #dfe3d9;border-radius:8px;min-height:42px;padding:0 12px;font:inherit;font-size:14px;color:#2f372a}
   .pl-al{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#f7f8f4;border-radius:8px;margin-bottom:8px;font-size:13px}.pl-af{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pl-af label{font-size:12px;color:#6b7364;display:grid;gap:5px}.pl-af input{border:1px solid #dfe3d9;border-radius:8px;min-height:40px;padding:0 10px;font:inherit;font-size:14px;width:100%}
   .pl-t tr.sim td{background:#fbf8fe}.pl-t tr.gone td{opacity:.4}.pl-t tr.gone td.nm{opacity:.65}.pl-t tr.gone .c{cursor:default}.pl-t .w{border-left:2px solid #dfe3d9}.pl-t .t{width:54px;font-weight:700;font-size:12.5px}.pl-t .t small,.pl-t .plav small{display:block;font-size:10px;font-weight:400;color:#8a9181}
   .pl-t .off{font-weight:600;color:#6b7364}.pl-t .bad{color:#b35c00!important}.pl-t .plsum td{background:#fafaf7;font-weight:700;font-size:15px;border:0;padding:9px 0}.pl-t.mo .plsum td{font-size:13px}.pl-t .plsum td.nm{font-size:12.5px;padding-left:16px}.pl-t .plsum td.plav{font-size:12px}
