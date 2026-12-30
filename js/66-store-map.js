@@ -71,37 +71,30 @@
   @keyframes smDrop{0%{transform:translateY(-420px)}38%{transform:translateY(0) scale(1.25,.7)}54%{transform:translateY(-34px) scale(.92,1.1)}68%{transform:translateY(0) scale(1.14,.84)}80%{transform:translateY(-11px) scale(.97,1.04)}90%{transform:translateY(0) scale(1.05,.94)}100%{transform:none}}
   @keyframes smRing{0%{transform:scale(.2);opacity:.9}100%{transform:scale(2.1);opacity:0}}
   @keyframes smPop{0%{opacity:0}100%{opacity:1}}
-  .sm-card{position:absolute;left:312px;top:12px;bottom:12px;width:340px;z-index:6;background:#fff;border-radius:12px;box-shadow:0 2px 14px #0000003d;overflow-y:auto;transform:translateX(-28px);opacity:0;visibility:hidden;transition:transform .3s cubic-bezier(.2,.9,.3,1),opacity .2s,visibility .3s;color:#1e2320}
-  .sm-card.on{transform:none;opacity:1;visibility:visible}
-  .sm-nar .sm-card{left:12px}
-  .sm-hd{padding:16px 16px 14px;position:relative}
-  .sm-hd .x{position:absolute;right:10px;top:8px;border:0;background:none;color:#1e2320;font-size:30px;line-height:1;cursor:pointer;padding:4px 8px;font-weight:300}
-  .sm-tag{display:inline-block;background:var(--c);color:#fff;border-radius:999px;font-size:12px;font-weight:600;padding:3px 10px}
-  .sm-hd strong{display:block;font-size:21px;font-weight:700;line-height:1.35;margin:9px 0 3px;letter-spacing:-.4px}
-  .sm-hd p{margin:0;font-size:14px;line-height:1.65;color:#3d433b}
-  .sm-phs{display:grid;grid-template-columns:3fr 2fr;gap:6px;padding:0 16px}
-  .sm-ph{height:176px}.sm-ph:first-child{border-radius:12px 0 0 12px}.sm-ph:last-child{border-radius:0 12px 12px 0}
-  .sm-ph{position:relative}
-  .sm-up{position:absolute;left:8px;bottom:8px;border:0;border-radius:999px;background:#fff;color:#1e2320;font-size:12px;font-weight:600;padding:8px 12px;cursor:pointer;box-shadow:0 1px 6px #0004}
-  .sm-up.del{left:auto;right:8px}.sm-up.busy{opacity:.5;pointer-events:none}
+  .sm-card{position:absolute;right:16px;bottom:16px;width:310px;max-height:calc(100% - 32px);z-index:6;background:#fff;border-radius:18px;box-shadow:0 10px 34px #0004;overflow-y:auto;transform:translateY(calc(100% + 30px));visibility:hidden;transition:transform .38s cubic-bezier(.2,1.2,.4,1),visibility .38s;color:#1e2320}
+  .sm-card.on{transform:none;visibility:visible}
+  .sm-hd{background:var(--c);color:#fff;padding:15px 18px;display:flex;gap:12px;align-items:center}
+  .sm-hd .ico{width:44px;height:44px;border-radius:50%;background:#ffffff33;display:grid;place-items:center;flex:none}
+  .sm-hd .ico svg{width:26px;height:26px}
+  .sm-hd strong{display:block;font-size:18px;font-weight:700;line-height:1.3}
+  .sm-hd small{font-size:12px;color:#fff}
+  .sm-hd .x{margin-left:auto;align-self:flex-start;border:0;background:none;color:#fff;font-size:26px;line-height:1;cursor:pointer;padding:0 4px;font-weight:300}
+  .sm-ph{position:relative;height:132px}
+  .sm-up{position:absolute;left:10px;bottom:10px;border:0;border-radius:999px;background:#fff;color:#1e2320;font-size:12px;font-weight:600;padding:7px 12px;cursor:pointer;box-shadow:0 1px 6px #0004}
+  .sm-up.del{left:auto;right:10px}.sm-up.busy{opacity:.5;pointer-events:none}
   .sm-up input{position:absolute;opacity:0;width:1px;height:1px}.sm-up:focus-within{outline:2px solid #1b63c6;outline-offset:2px}
-  .sm-act{display:flex;gap:7px;padding:14px 16px 6px;overflow-x:auto}
-  .sm-act>*{flex:none;border:0;border-radius:999px;background:#fbeae6;color:#a01b21;font-size:14px;font-weight:600;padding:10px 15px;text-decoration:none;cursor:pointer;white-space:nowrap}
-  .sm-act .pl{background:#03a94d;color:#fff}.sm-act .pl:hover{background:#028f41}
-  .sm-tb{display:flex;padding:0 8px;border-bottom:1px solid #e2e5df}
-  .sm-tb button{border:0;background:none;padding:13px 0 11px;margin:0 12px;font-size:15px;color:#6b7268;cursor:pointer;border-bottom:2px solid transparent}
-  .sm-tb button.on{color:#1e2320;font-weight:700;border-color:#1e2320}
-  .sm-bd{padding:6px 16px 20px;font-size:14px;line-height:1.6}
-  .sm-r{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #f0f2ed}
-  .sm-r:last-child{border:0}
-  .sm-r>span{flex:none;width:64px;color:#737a70}.sm-r>div{min-width:0;flex:1}.sm-r a{color:#a01b21}
-  .sm-r small{display:block;font-size:13px;color:#737a70}
-  .sm-wk{display:grid;grid-template-columns:34px minmax(0,1fr);gap:9px 10px;padding:14px 0}
-  .sm-wk .td{font-weight:700;color:#c62429}
-  .sm-wk small{display:block;color:#737a70;font-size:13px}
-  .sm-ed{display:block;width:100%;margin-top:14px;border:1px solid #d5d9d1;background:#fff;border-radius:10px;padding:12px;font-size:14px;color:#1e2320;cursor:pointer}
+  .sm-bd{padding:14px 18px 18px;font-size:13px}
+  .sm-now{display:inline-block;border-radius:999px;padding:5px 11px;font-size:12px;background:#f3f1ea;color:#4d5547;margin-bottom:11px}
+  .sm-now.ok{background:#e5f3e8;color:#1f6238}.sm-now.no{background:#fdebe6;color:#a01b21}.sm-now b{font-weight:700}
+  .sm-bd dl{display:grid;grid-template-columns:62px minmax(0,1fr);gap:7px 8px;margin:0 0 14px;line-height:1.5}
+  .sm-bd dt{color:#7d7461}.sm-bd dd{margin:0}.sm-bd dd a{color:inherit}.sm-bd dd small{display:block;font-size:12px;color:#737a70}
+  .sm-nv{display:flex;align-items:center;justify-content:center;gap:8px;background:#03a94d;color:#fff;border-radius:11px;padding:12px;font-weight:700;font-size:14px;text-decoration:none}
+  .sm-nv:hover{background:#028f41}
+  .sm-nv i{font-style:normal;background:#fff;color:#03a94d;border-radius:5px;width:19px;height:19px;display:grid;place-items:center;font-size:13px;font-weight:800}
+  .sm-nv.none{background:#f3f1ea;color:#6b6350;font-weight:500;font-size:13px}
+  .sm-ed{display:block;width:100%;margin-top:8px;border:1px solid #dfe3d9;background:#fff;border-radius:11px;padding:10px;font-size:13px;color:#4d5547;cursor:pointer}
   .sm-tabs button:focus-visible,#sm-box button:focus-visible,#sm-box a:focus-visible{outline:2px solid #1b63c6;outline-offset:2px}
-  @media(max-width:760px){#sm-box{display:flex;flex-direction:column;height:auto}.sm-stage{height:52vh;min-height:320px;flex:none;order:1}.sm-card,.sm-nar .sm-card{order:2;position:static;width:auto;box-shadow:none;border-radius:0;border-bottom:8px solid #f0f2ed;display:none}.sm-card.on{display:block}.sm-side{order:3;border-right:0}.sm-list{overflow:visible}}
+  @media(max-width:760px){#sm-box{display:flex;flex-direction:column;height:auto}.sm-stage{height:52vh;min-height:320px;flex:none;order:1}.sm-card{order:2;max-height:none;position:static;width:auto;box-shadow:none;border-radius:0;border-bottom:8px solid #f0f2ed;display:none}.sm-card.on{display:block}.sm-side{order:3;border-right:0}.sm-list{overflow:visible}}
   @media(prefers-reduced-motion:reduce){.sm-pin *,.sm-card{animation:none!important;transition:none!important}}
   `;
   document.head.appendChild(st);
@@ -213,7 +206,7 @@
   }
   const nowHtml = s => { const n = nowOf(s); return `<span class="${n[0] ? 'sm-' + n[0] : ''}">${h(n[1])}</span>${n[2] ? ' · ' + h(n[2]) : ''}`; };
   const PIC = ['/bg_0.jpg', '/bg_1.jpg'];
-  const nmOf = s => s.naver_name || s.name;
+
   const placeUrl = s => /^https:\/\//.test(s.place_url || '') ? s.place_url : s.place_id ? (innerWidth > 760 ? `https://map.naver.com/p/entry/place/${encodeURIComponent(s.place_id)}` : `https://m.place.naver.com/restaurant/${encodeURIComponent(s.place_id)}/home`) : '';
 
   /* ---------- 목록 ---------- */
@@ -273,10 +266,9 @@
     if (!M.map) return card(s);
     const from = M.map.getCenter(), z0 = M.map.getZoom(), Z = 16;
     const far = Math.hypot((s.lat - from.lat()) * 111, (s.lng - from.lng()) * 89); // km
-    // 상세 패널에 가리지 않게 핀을 남은 지도 가운데에 두기
-    const px = 156543.03 * Math.cos(s.lat * Math.PI / 180) / Math.pow(2, Z), narrow = innerWidth <= 760;
-    const cover = narrow ? 0 : Math.max(0, $('sm-card').offsetLeft + $('sm-card').offsetWidth - $('sm-stage').offsetLeft);
-    const to = new naver.maps.LatLng(s.lat, s.lng - cover / 2 * px / 89000);
+    // 오른쪽 아래 카드에 가리지 않게 핀을 살짝 왼쪽에 두기
+    const px = 156543.03 * Math.cos(s.lat * Math.PI / 180) / Math.pow(2, Z), side = innerWidth <= 760 ? 0 : Math.min(130, Math.max(0, ($('sm-stage').clientWidth - 200) / 4));
+    const to = new naver.maps.LatLng(s.lat, s.lng + side * px / 89000);
     if (calm()) { M.map.setCenter(to); M.map.setZoom(Z); }
     else {
       if (far > 4 && z0 > 9) { // 멀면 한 번 쑥 빠졌다가
@@ -297,35 +289,29 @@
     const el = $('sm-card'); if (!el) return;
     const k = KIND[kindOf(s)], pu = placeUrl(s), ad = s.addr || s.addr2, today = dowOf(M.today);
     const tel = s.store_phone || '', ph = s.phone || '', fmt = v => h(window.mmTel ? mmTel(v) : v), no = v => String(v).replace(/[^0-9]/g, '');
-    const row = (a, b) => b ? `<div class="sm-r"><span>${a}</span><div>${b}</div></div>` : '';
+    const row = (a, b) => b ? `<dt>${a}</dt><dd>${b}</dd>` : '';
     const line = x => { if (!x) return '등록 없음'; if (!x.businessHours) return h(x.description || '휴무');
       const br = (x.breakHours || []).map(v => `${v.start}~${v.end} 브레이크타임`), lo = (x.lastOrderTimes || []).map(v => `${v.time} 라스트오더`);
       return `${h(x.businessHours.start)}~${h(x.businessHours.end)}${br.concat(lo).map(v => `<small>${h(v)}</small>`).join('')}`; };
     const future = (s.days || []).filter(d => d.day >= M.today).map(d => `${+d.day.slice(5, 7)}/${+d.day.slice(8, 10)}(${dowOf(d.day)})`).join(', ');
     const rest = s.skip ? '네이버 확인 제외' : ((s.regular || []).length ? '매주 ' + s.regular.map(h).join(', ') + '요일' : '정기휴무 등록 없음') + (future ? `<small>임시휴무 ${future}</small>` : '');
-    const x = dayRow(s, today), TABS = {
-      '홈': () => row('주소', ad ? h(ad) : '아직 등록 안 됨<small>주소를 등록하면 지도에 나타나요.</small>') + row('영업시간', x ? line(x) : '') + row('휴무', rest) + row('전화', tel && `<a href="tel:${no(tel)}">${fmt(tel)}</a>`) + row('안내', h(s.free)),
-      '영업시간': () => dayRow(s, today) || dayRow(s, '월') ? `<div class="sm-wk">${['월', '화', '수', '목', '금', '토', '일'].map(d => `<span class="${d === today ? 'td' : ''}">${d}</span><div class="${d === today ? 'td' : ''}">${line(dayRow(s, d))}</div>`).join('')}</div>` + row('휴무', rest) : '<div class="sm-r"><div>아직 모인 영업시간이 없어요.<small>네이버 플레이스에서 확인해 주세요.</small></div></div>' + row('휴무', rest),
-      '점주·담당': () => row('점주', h(s.owner) || '미입력') + row('연락처', ph ? `<a href="tel:${no(ph)}">${fmt(ph)}</a> · <a href="sms:${no(ph)}">문자</a>` : '미입력') + row('담당 SV', h(s.sv)) + row('오픈일', h(s.open)) + '<button class="sm-ed">매장 정보 전체 보기 · 수정</button>' };
+    const x = dayRow(s, today), n = nowOf(s);
     el.style.setProperty('--c', k[1]);
-    el.innerHTML = `<div class="sm-hd"><button class="x" aria-label="닫기">×</button><span class="sm-tag">${k[0]}</span><strong>${h(nmOf(s))}</strong><p>${nowHtml(s)}</p></div>
-      <div class="sm-phs"><div class="sm-ph" style="${bg(s.photoUrl || PIC[0])}"><label class="sm-up">${s.photoUrl ? '사진 바꾸기' : '외관사진 올리기'}<input type="file" accept="image/*"></label>${s.photo ? '<button class="sm-up del">지우기</button>' : ''}</div><div class="sm-ph" style="${bg(PIC[s.photoUrl ? 0 : 1])}"></div></div>
-      <div class="sm-act">${pu ? `<a class="pl" href="${h(pu)}" target="_blank" rel="noopener">네이버 플레이스</a>` : ''}${tel || ph ? `<a href="tel:${no(tel || ph)}">${tel ? '매장 전화' : '점주 전화'}</a>` : ''}${ad ? '<button class="cp">주소 복사</button>' : ''}</div>
-      <div class="sm-tb" role="group" aria-label="매장 정보">${Object.keys(TABS).map(t => `<button data-t="${t}">${t}</button>`).join('')}</div><div class="sm-bd"></div>`;
-    const tab = t => { el.querySelector('.sm-bd').innerHTML = TABS[t](); el.querySelectorAll('.sm-tb button').forEach(b => { b.classList.toggle('on', b.dataset.t === t); b.setAttribute('aria-pressed', b.dataset.t === t); });
-      const ed = el.querySelector('.sm-ed'); if (ed) ed.onclick = () => { try { nhStore(s.id); } catch (e) { toast('휴무 정보를 불러오는 중이에요. 잠시 뒤에 다시 눌러 주세요.'); } }; };
-    tab('홈');
-    el.querySelector('.sm-tb').onclick = e => { const b = e.target.closest('button'); if (b) tab(b.dataset.t); };
+    el.innerHTML = `<div class="sm-hd"><span class="ico">${BOWL}</span><div><strong>${h(s.name)}</strong><small>${k[0]} 매장 · ${areaOf(s)}</small></div><button class="x" aria-label="닫기">×</button></div>
+      <div class="sm-ph" style="${bg(s.photoUrl || PIC[s.id % 2])}"><label class="sm-up">${s.photoUrl ? '사진 바꾸기' : '외관사진 올리기'}<input type="file" accept="image/*"></label>${s.photo ? '<button class="sm-up del">지우기</button>' : ''}</div>
+      <div class="sm-bd"><span class="sm-now ${n[0]}"><b>${h(n[1])}</b>${n[2] ? ' · ' + h(n[2]) : ''}</span><dl>
+        ${row('영업시간', x ? line(x) : '')}${row('휴무', rest)}${row('매장 전화', tel && `<a href="tel:${no(tel)}">${fmt(tel)}</a>`)}
+        ${row('점주', [h(s.owner), ph && `<a href="tel:${no(ph)}">${fmt(ph)}</a>`].filter(Boolean).join(' · '))}
+        ${row('주소', ad ? h(ad) : '아직 등록 안 됨<small>주소를 등록하면 지도에 나타나요.</small>')}</dl>
+        ${pu ? `<a class="sm-nv" href="${h(pu)}" target="_blank" rel="noopener"><i>N</i>네이버 플레이스 보기</a>` : '<span class="sm-nv none">네이버 플레이스 없는 매장</span>'}
+        <button class="sm-ed">매장 정보 전체 보기 · 수정</button></div>`;
+    el.querySelector('.sm-ed').onclick = () => { try { nhStore(s.id); } catch (e) { toast('휴무 정보를 불러오는 중이에요. 잠시 뒤에 다시 눌러 주세요.'); } };
     el.querySelector('.x').onclick = () => el.classList.remove('on');
     const busy = async (f, okMsg, box) => { box.classList.add('busy'); toast(f ? '사진을 올리는 중이에요.' : '사진을 지우는 중이에요.'); try { await setPhoto(s, f); toast(okMsg); } catch (e) { box.classList.remove('busy'); toast('저장하지 못했어요: ' + (e.message || e)); } };
     const up = el.querySelector('.sm-up input'); up.onchange = () => { const f = up.files && up.files[0]; up.value = ''; if (f) busy(f, `${s.name} 외관사진을 저장했어요.`, up.parentElement); };
     const dl = el.querySelector('.sm-up.del'); if (dl) dl.onclick = () => { if (confirm(`${s.name} 외관사진을 지울까요?`)) busy(null, '사진을 지웠어요.', dl); };
-    const cp = el.querySelector('.cp'); if (cp) cp.onclick = () => navigator.clipboard.writeText(ad).then(() => toast('주소를 복사했어요.'), () => toast('복사하지 못했어요.'));
     el.scrollTop = 0; el.classList.add('on');
   }
-  const narrowBox = () => { const b = $('sm-box'); if (b && b.clientWidth) b.classList.toggle('sm-nar', b.clientWidth < 960); };
-  addEventListener('resize', narrowBox);
-
   /* ---------- 화면 ---------- */
   async function openMap(){
     const box = $('sm-box'); if (!box) return;
@@ -338,7 +324,6 @@
     box.innerHTML = `<div class="sm-side"><label class="sm-find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input class="sm-q" id="sm-q" type="search" placeholder="매장 이름·지역 찾기" aria-label="매장 찾기"></label>
         <div class="sm-f"><button data-k="">전체 ${M.list.length}</button>${Object.entries(KIND).map(([k, v]) => `<button data-k="${k}" style="--c:${v[1]}"><i></i>${v[0]} ${n(k)}</button>`).join('')}</div><div class="sm-list" id="sm-list"></div></div>
       <div class="sm-stage" id="sm-stage"><div class="sm-map" id="sm-map"><div class="sm-msg">지도를 불러오는 중...</div></div><button class="sm-all">전국 보기</button></div><div class="sm-card" id="sm-card"></div>`;
-    narrowBox();
     drawList();
     $('sm-list').onclick = e => { const b = e.target.closest('.sm-it'); if (b) pick(Number(b.dataset.id)); };
     const again = () => { M.seq++; clear(); if (M.map) drawPins(); };
