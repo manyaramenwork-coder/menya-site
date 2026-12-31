@@ -10,7 +10,7 @@
   const CLIP = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 11-9 9a6 6 0 0 1-8.5-8.5l9-9a4 4 0 0 1 5.7 5.7l-9 9a2 2 0 0 1-2.9-2.9l8.3-8.2"/></svg>';
 
   const st = document.createElement('style'); st.textContent = `
-  .af-clip{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;color:#2a56a8;align-self:center}.af-clip svg{width:13px;height:13px}
+  .af-clip{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;color:#2a56a8;align-self:center}.af-clip svg{width:13px;height:13px}.af-clip.no{color:#8a4b00;background:#ffe7c2;border-radius:4px;padding:2px 5px;white-space:nowrap}
   .af-box{border-top:1px solid #eceee7;margin-top:12px;padding-top:12px;font-size:12px;color:#5e6a52}
   .af-box>b{display:block;font-size:13px;color:#1f2a18;margin-bottom:8px}.af-in{display:flex;gap:14px;align-items:center}
   .af-th{width:84px;height:112px;border:1px solid #e0e4d8;border-radius:8px;background:#f6f7f3;padding:0;overflow:hidden;flex:none;cursor:zoom-in;font-size:10px;color:#929b86}
@@ -174,9 +174,11 @@
     if (ATT_STATE.view !== 'cal') return;
     const m = document.getElementById('a-month').value, name = ATT_STATE.emp; if (!name || !document.querySelector('.cal')) return;
     const [y, mo] = m.split('-').map(Number), first = new Date(y, mo - 1, 1).getDay(), now = today();
+    const emp = attEmpAll(m, name), mark = attRole() !== 'staff' && !attHq(name); // 본사가 고친 날은 사진이 없어도 클립 표시 (2026-12-31)
     [...document.querySelectorAll('.cal .cal-c')].slice(first).forEach((c, i) => {
       const d = `${m}-${String(i + 1).padStart(2, '0')}`, f = ATF.forms[fk(name, d)];
       if (f) c.insertAdjacentHTML('beforeend', `<span class="af-clip" title="정정 신청서 있음">${CLIP}</span>`);
+      else if (mark && emp && emp.days[d] && attIn(emp, d) && attW(emp, d).m) c.insertAdjacentHTML('beforeend', `<span class="af-clip no" title="본사가 고친 날 · 신청서 사진 없음">${CLIP}없음</span>`);
       // 양쪽 다 안 찍은 날도 본사는 눌러서 신청서를 올릴 수 있음
       if (!c.onclick && d <= now && (f || ATF.can)) { c.classList.add('clk'); c.onclick = () => showPunch(name, d); }
     });
