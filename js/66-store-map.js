@@ -1,6 +1,6 @@
 /* ==========================================================
    가맹점 현황 · 매장 지도 (2026-12-30)
-   - '가맹점 현황' 위에 [휴무표 | 매장 지도] 탭을 붙임 (33-franchise-status.js 는 그대로)
+   - '가맹점 현황' 위에 [매장 지도 | 휴무표] 탭을 붙임 (33-franchise-status.js 는 그대로)
    - 위치: area_stores(좌표) → 없으면 등록된 주소를 네이버 주소 검색으로 찾음
    - 정보: naver_hours_data (휴무표와 같은 자료)
    - 보기: 관리자·본사만 (휴무표와 같음)
@@ -26,11 +26,18 @@
   const st = document.createElement('style');
   st.textContent = `
   .sm-tabs{display:flex;align-items:stretch;gap:26px;margin:0 0 16px;border-bottom:1px solid #dfe2da}
-  .sm-tabs strong{display:none;font-size:21px;font-weight:700;letter-spacing:-.5px;color:#1e2320;align-items:center;padding-right:26px;margin:6px 0 10px;border-right:1px solid #dfe2da}
+  .sm-tabs strong{display:flex;font-size:21px;font-weight:700;letter-spacing:-.5px;color:#1e2320;align-items:center;padding-right:26px;margin:6px 0 10px;border-right:1px solid #dfe2da}
   .sm-tabs button{border:0;background:none;padding:12px 2px 13px;color:#5f665b;font-size:16px;font-weight:600;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
   .sm-tabs button.on{border-color:var(--brand);color:#b51d23}
   .sm-tabs em{display:none;margin-left:auto;align-self:center;font-style:normal;font-size:14px;color:#5f665b}.sm-tabs em b{color:#b51d23;font-size:16px}
-  #main.sm-on .sm-tabs strong{display:flex}#main.sm-on .sm-tabs em{display:block}
+  #main.sm-on .sm-tabs em{display:block}
+  #main.sm-pg .page-hero{display:none}
+  .sm-tabs button{white-space:nowrap}.sm-tabs button:focus-visible{outline:0;background:#e9ebe4;border-radius:7px 7px 0 0}
+  .sm-tabs #nh-status{margin:0 0 0 auto;align-self:center;padding:0;background:none;border:0;box-shadow:none}
+  .sm-tabs #nh-status .bi-empty{padding:0;font-size:12px}
+  .sm-tabs #nh-status button{padding:7px 12px;font-size:12px;border:1px solid #d3d7ce;border-radius:8px;margin:0;color:#2d3726}
+  #sm-warn .nh-warn{margin:0 0 16px}#main.sm-on #sm-warn{display:none}
+  #main.sm-pg .pg-guide{margin:18px 0 0}
   #main.sm-on .page-hero,#main.sm-on .pg-guide,#main.sm-on #nh-status,#main.sm-on #nh-today,#main.sm-on #nh-week{display:none!important}
   #main.sm-on{overflow-anchor:none}
   #main:not(.sm-on) #sm-box{display:none}
@@ -108,8 +115,8 @@
   .sm-nv.none{background:#f1f3ee;color:#5f665b;font-weight:500;font-size:14px}
   .sm-ft{position:sticky;bottom:-20px;background:#fff;margin:0 -18px -20px;padding:12px 18px 18px;border-top:1px solid #eceee9}
   .sm-ed{display:block;width:100%;margin-top:8px;border:1px solid #c9cec3;background:#fff;border-radius:10px;padding:11px;font-size:14px;font-weight:600;color:#1e2320;cursor:pointer}
-  .sm-tabs button:focus-visible,#sm-box button:focus-visible,#sm-box a:focus-visible{outline:2px solid #1b63c6;outline-offset:2px}
-  @media(max-width:760px){.sm-tabs{gap:18px}.sm-tabs strong{font-size:18px;padding-right:16px}.sm-tabs button{font-size:15px}#main.sm-on .sm-tabs em{display:none}#sm-box{display:flex;flex-direction:column;height:auto}.sm-stage{height:52vh;min-height:320px;flex:none;order:1}.sm-card,.sm-nar .sm-card{order:2;overflow:visible}.sm-ft{position:static;border:0;margin:8px 0 0;padding:0}.sm-side,.sm-nar.sm-open .sm-side{display:flex;order:3}.sm-list{overflow:visible}}
+  #sm-box button:focus-visible,#sm-box a:focus-visible{outline:2px solid #1b63c6;outline-offset:2px}
+  @media(max-width:760px){.sm-tabs{gap:0 18px;flex-wrap:wrap}.sm-tabs #nh-status{margin:0;flex:0 0 100%;order:9;padding:10px 0;border-top:1px solid #dfe2da}.sm-tabs strong{font-size:18px;padding-right:16px}.sm-tabs button{font-size:15px}#main.sm-on .sm-tabs em{display:none}#sm-box{display:flex;flex-direction:column;height:auto}.sm-stage{height:52vh;min-height:320px;flex:none;order:1}.sm-card,.sm-nar .sm-card{order:2;overflow:visible}.sm-ft{position:static;border:0;margin:8px 0 0;padding:0}.sm-side,.sm-nar.sm-open .sm-side{display:flex;order:3}.sm-list{overflow:visible}}
   @media(prefers-reduced-motion:reduce){.sm-pin *,.sm-card{animation:none!important;transition:none!important}}
   `;
   document.head.appendChild(st);
@@ -393,7 +400,7 @@
     box.querySelector('.sm-all').onclick = () => M.map && home();
     try {
       await loadNaver(); await findMissing();
-      if ($('sm-box') !== box) return;
+      if ($('sm-box') !== box || M.view !== 'map') return;
       const el = $('sm-map'); el.innerHTML = '';
       M.gl = !!window.__nvGL && (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } })();
       M.map = new naver.maps.Map(el, { center: new naver.maps.LatLng(36.4, 127.7), zoom: lv(7), minZoom: lv(6), gl: M.gl, scaleControl: false, mapDataControl: false, zoomControl: true, zoomControlOptions: { position: naver.maps.Position.TOP_RIGHT, style: naver.maps.ZoomControlStyle.SMALL } });
@@ -415,10 +422,18 @@
   const goSm = go;
   go = function(p, t){
     const r = goSm.apply(this, arguments);
-    const main = $('main'); if (main) main.classList.remove('sm-on');
+    const main = $('main'); if (main) main.classList.remove('sm-on', 'sm-pg');
     if (p === PAGE && can() && $('nh-status')) {
-      $('nh-status').insertAdjacentHTML('beforebegin', `<div class="sm-tabs" role="group" aria-label="보기 방식"><strong>가맹점 현황</strong><button data-v="week" onclick="smView('week')">휴무표</button><button data-v="map" onclick="smView('map')">매장 지도</button><em></em></div><section class="card" id="sm-box"></section>`);
-      setView('week');
+      $('nh-status').insertAdjacentHTML('beforebegin', `<div class="sm-tabs" role="group" aria-label="보기 방식"><strong role="heading" aria-level="1">가맹점 현황</strong><button data-v="map" onclick="smView('map')">매장 지도</button><button data-v="week" onclick="smView('week')">휴무표</button><em></em></div><section class="card" id="sm-box"></section>`);
+      // 두 탭의 윗부분을 똑같이: 배너는 숨기고, 수집 상태는 제목 줄 오른쪽으로, 안내는 맨 아래로
+      main.classList.add('sm-pg');
+      const stt = $('nh-status'); stt.className = ''; main.querySelector('.sm-tabs').appendChild(stt);
+      const wb = document.createElement('div'); wb.id = 'sm-warn'; main.querySelector('.sm-tabs').after(wb);
+      const warn = () => { const w = stt.querySelector('.nh-warn'); if (w) wb.replaceChildren(w); else if (stt.querySelector('.nh-status') && !stt._w) wb.replaceChildren(); stt._w = !!w; };
+      new MutationObserver(warn).observe(stt, { childList: true }); warn();
+      const down = () => { const g = main.querySelector(':scope > .pg-guide'), w = $('nh-week'); if (!g || !w) return !w; w.after(g); return true; };
+      if (!down()) { const ob = new MutationObserver(() => { if (down()) ob.disconnect(); }); ob.observe(main, { childList: true }); }
+      setView('map');
     }
     return r;
   };
