@@ -101,6 +101,14 @@
   .sm-now{display:flex;width:fit-content;margin:11px 0 14px;border-radius:999px;padding:6px 13px;font-size:14px;background:#f1f3ee}
   .sm-now.ok{background:#e4f3e7;color:#1c5c30}.sm-now.no{background:#fdebe8}
   .sm-ph{height:170px;border-radius:12px}
+  .sm-full{display:block;position:relative;width:100%;border:0;padding:0;border-radius:12px;overflow:hidden;background:#eceee8;cursor:zoom-in;min-height:120px}
+  .sm-full img{display:block;width:100%;height:auto;max-height:340px;object-fit:contain}
+  .sm-full span{position:absolute;right:9px;bottom:9px;background:#1e2320cc;color:#fff;border-radius:999px;font-size:12px;font-weight:600;padding:5px 11px}
+  .sm-big{border:0;padding:0;background:none;max-width:94vw;max-height:94vh;overflow:visible}
+  .sm-big::backdrop{background:#0d100ee0}
+  .sm-big img{display:block;max-width:94vw;max-height:88vh;border-radius:10px;cursor:zoom-out}
+  .sm-big p{margin:10px 2px 0;color:#fff;font-size:14px;font-weight:600;text-align:center}
+  .sm-big button{position:absolute;right:10px;top:10px;width:42px;height:42px;border:0;border-radius:50%;background:#1e2320cc;color:#fff;font-size:26px;line-height:1;cursor:pointer}
   .sm-pb{display:flex;justify-content:center;gap:7px;margin:10px 0 8px}
   .sm-up{display:inline-flex;align-items:center;gap:7px;border:1px solid #d3d7ce;border-radius:9px;background:#fff;color:#1e2320;font-size:13px;font-weight:600;padding:9px 15px;cursor:pointer;position:relative}
   .sm-up svg{width:16px;height:16px}.sm-up:hover,.sm-ed:hover{background:#f6f7f3}
@@ -365,7 +373,7 @@
     const CAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>';
     el.innerHTML = `<button class="x" aria-label="닫기">×</button><span class="sm-tag" style="--c:${k[1]}">${k[0]} 매장</span><strong>${h(s.name)}</strong><span class="ar">${areaOf(s)}</span>
       <div class="sm-now ${n[0]}">${stHtml(s)}</div>
-      <div class="sm-ph" style="${bg(s.photoUrl || PIC[s.id % 2])}"></div>
+      ${s.photoUrl ? `<button class="sm-full" aria-label="${h(s.name)} 외관사진 크게 보기"><img src="${h(s.photoUrl)}" alt="${h(s.name)} 외관"><span>크게 보기</span></button>` : `<div class="sm-ph" style="${bg(PIC[s.id % 2])}"></div>`}
       <div class="sm-pb"><label class="sm-up">${CAM}${s.photo ? '외관사진 변경' : '외관사진 올리기'}<input type="file" accept="image/*"></label>${s.photo ? '<button class="sm-up del">지우기</button>' : ''}</div>
       <dl>${row('영업시간', hr ? h(`${hr.start}~${hr.end}`) : x ? h(x.description || '휴무') : '')}${row('브레이크타임', br)}${row('라스트오더', lo)}${row('휴무', rest)}
         ${row('매장 전화', tel && `<a href="tel:${no(tel)}">${fmt(tel)}</a>`)}${row('점주', [h(s.owner), ph && `<a href="tel:${no(ph)}">${fmt(ph)}</a>`].filter(Boolean).join(' · '))}
@@ -373,6 +381,11 @@
       <div class="sm-ft">${pu ? `<a class="sm-nv" href="${h(pu)}" target="_blank" rel="noopener"><i>N</i>네이버 플레이스 보기</a>` : '<span class="sm-nv none">네이버 플레이스 없는 매장</span>'}
       <button class="sm-ed">매장 정보 전체 보기 · 수정</button></div>`;
     el.querySelector('.sm-ed').onclick = () => { try { nhStore(s.id); } catch (e) { toast('휴무 정보를 불러오는 중이에요. 잠시 뒤에 다시 눌러 주세요.'); } };
+    const full = el.querySelector('.sm-full'); if (full) full.onclick = () => {
+      const d = document.createElement('dialog'); d.className = 'sm-big'; d.setAttribute('aria-label', s.name + ' 외관사진');
+      d.innerHTML = `<img src="${h(s.photoUrl)}" alt="${h(s.name)} 외관"><p>${h(s.name)}</p><button aria-label="닫기">×</button>`;
+      d.onclick = e => { if (e.target.tagName !== 'P') d.close(); }; d.onclose = () => d.remove(); document.body.appendChild(d); d.showModal();
+    };
     el.querySelector('.x').onclick = () => panel(false);
     const busy = async (f, okMsg, box) => { box.classList.add('busy'); toast(f ? '사진을 올리는 중이에요.' : '사진을 지우는 중이에요.'); try { await setPhoto(s, f); toast(okMsg); } catch (e) { box.classList.remove('busy'); toast('저장하지 못했어요: ' + (e.message || e)); } };
     const up = el.querySelector('.sm-up input'); up.onchange = () => { const f = up.files && up.files[0]; up.value = ''; if (f) busy(f, `${s.name} 외관사진을 저장했어요.`, up.parentElement); };
@@ -405,7 +418,8 @@
       M.gl = !!window.__nvGL && (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } })();
       M.map = new naver.maps.Map(el, { center: new naver.maps.LatLng(36.4, 127.7), zoom: lv(7), minZoom: lv(6), gl: M.gl, scaleControl: false, mapDataControl: false, zoomControl: true, zoomControlOptions: { position: naver.maps.Position.TOP_RIGHT, style: naver.maps.ZoomControlStyle.SMALL } });
       naver.maps.Event.addListener(M.map, 'zoom_changed', sync);
-      drawList(); drawPins(); home(true);
+      const cur = M.sel; // 지도가 뜨기 전에 누른 매장은 이어서 보여 줌
+      drawList(); drawPins(); home(true); if (cur) pick(cur);
     } catch (e) {
       console.warn('매장 지도 실패', e);
       if ($('sm-map')) $('sm-map').innerHTML = '<div class="sm-msg">지도를 불러오지 못했어요.<br>새로고침해도 같으면 알려 주세요. 매장을 누르면 정보는 볼 수 있어요.</div>';
