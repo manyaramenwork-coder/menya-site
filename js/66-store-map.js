@@ -20,7 +20,8 @@
   const AREAS = [['충청·대전', /충남|충북|충청|천안|아산|대전|세종/], ['수도권', /서울|경기|인천/], ['대구·경북', /대구|경북|경상북/], ['울산·부산·경남', /울산|부산|경남|경상남/], ['광주·전라', /광주|전남|전북|전라/], ['강원·제주', /강원|제주/]];
   const areaOf = s => { const a = AREAS.find(x => x[1].test(s.addr || s.addr2 || '')); return a ? a[0] : '위치 미등록'; };
 
-  const BOWL_IMG = window.SM_BOWL || ''; // 지도 핀 그릇 그림 (66-pin-bowl.js)
+  // 지도 핀 그릇 그림: /pin-ramen.webp, 못 불러오면 66-pin-bowl.js 의 작은 그림
+  const BOWL_BG = 'url(/pin-ramen.webp) center/100% 100%' + (window.SM_BOWL ? `,url(${window.SM_BOWL}) center/100% 100%` : '');
 
   /* ---------- 스타일 ---------- */
   const st = document.createElement('style');
@@ -74,7 +75,7 @@
   .sm-bub{--c:#c62429;transform:translate(-50%,-50%);display:flex;align-items:center;gap:7px;background:var(--c);color:#fff;border:3px solid #fff;border-radius:999px;padding:6px 13px 6px 7px;box-shadow:0 3px 12px #0004;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
   .sm-bub b{background:#fff;color:var(--c);border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-size:13px}
   .sm-pin{position:absolute;left:0;top:0;cursor:pointer}
-  .sm-pin .p{position:absolute;left:-23px;top:-53px;width:46px;height:46px;border-radius:50%;background:url(${BOWL_IMG}) center/100% 100%;box-shadow:0 0 0 2.5px var(--c);filter:drop-shadow(0 2px 3px #0005)}
+  .sm-pin .p{position:absolute;left:-23px;top:-53px;width:46px;height:46px;border-radius:50%;background:${BOWL_BG};box-shadow:0 0 0 2.5px var(--c);filter:drop-shadow(0 2px 3px #0005)}
   .sm-pin .o{position:absolute;left:-7px;top:-7px;width:14px;height:14px;box-sizing:border-box;border-radius:50%;background:var(--c);border:2.5px solid #fff;box-shadow:0 1px 4px #0006}
   .sm-pin .t{position:absolute;top:11px;left:0;transform:translateX(-50%);background:#fff;color:#2d3726;font-size:12px;font-weight:600;border-radius:999px;padding:3px 9px;white-space:nowrap;box-shadow:0 1px 5px #0003}
   .sm-pin.big .p{left:-46px;top:-102px;width:92px;height:92px;box-shadow:0 0 0 3.5px var(--c);filter:drop-shadow(0 4px 6px #0006)}
