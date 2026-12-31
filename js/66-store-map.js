@@ -20,7 +20,7 @@
   const AREAS = [['충청·대전', /충남|충북|충청|천안|아산|대전|세종/], ['수도권', /서울|경기|인천/], ['대구·경북', /대구|경북|경상북/], ['울산·부산·경남', /울산|부산|경남|경상남/], ['광주·전라', /광주|전남|전북|전라/], ['강원·제주', /강원|제주/]];
   const areaOf = s => { const a = AREAS.find(x => x[1].test(s.addr || s.addr2 || '')); return a ? a[0] : '위치 미등록'; };
 
-  const BOWL = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12h17a8.5 8.5 0 0 1-5 7.2V21h-7v-1.8a8.5 8.5 0 0 1-5-7.2z" fill="#fff"/><path d="M8 9c0-1.5 1.4-1.7 1.4-3.2M12.3 9c0-1.5 1.4-1.7 1.4-3.2M18.5 3.5 15.8 9"/></svg>';
+  const BOWL_IMG = window.SM_BOWL || ''; // 지도 핀 그릇 그림 (66-pin-bowl.js)
 
   /* ---------- 스타일 ---------- */
   const st = document.createElement('style');
@@ -74,20 +74,20 @@
   .sm-bub{--c:#c62429;transform:translate(-50%,-50%);display:flex;align-items:center;gap:7px;background:var(--c);color:#fff;border:3px solid #fff;border-radius:999px;padding:6px 13px 6px 7px;box-shadow:0 3px 12px #0004;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
   .sm-bub b{background:#fff;color:var(--c);border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-size:13px}
   .sm-pin{position:absolute;left:0;top:0;cursor:pointer}
-  .sm-pin .p{position:absolute;left:-19px;top:-47px;width:38px;height:38px;background:var(--c);border:3px solid #fff;box-sizing:border-box;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:-2px 3px 7px #0004;display:grid;place-items:center}
-  .sm-pin .p svg{width:20px;height:20px;transform:rotate(45deg)}
-  .sm-pin .t{position:absolute;top:5px;left:0;transform:translateX(-50%);background:#fff;color:#2d3726;font-size:12px;font-weight:600;border-radius:999px;padding:3px 9px;white-space:nowrap;box-shadow:0 1px 5px #0003}
-  .sm-pin.big .p{left:-29px;top:-71px;width:58px;height:58px;border-width:4px}
-  .sm-pin.big .p svg{width:31px;height:31px}
-  .sm-pin.big .t{background:var(--c);color:#fff;font-size:14px;padding:5px 13px}
-  .sm-pin.big .w{position:absolute;left:0;top:0;transform-origin:0 0}
+  .sm-pin .p{position:absolute;left:-23px;top:-53px;width:46px;height:46px;border-radius:50%;background:url(${BOWL_IMG}) center/100% 100%;box-shadow:0 0 0 2.5px var(--c);filter:drop-shadow(0 2px 3px #0005)}
+  .sm-pin .o{position:absolute;left:-7px;top:-7px;width:14px;height:14px;box-sizing:border-box;border-radius:50%;background:var(--c);border:2.5px solid #fff;box-shadow:0 1px 4px #0006}
+  .sm-pin .t{position:absolute;top:11px;left:0;transform:translateX(-50%);background:#fff;color:#2d3726;font-size:12px;font-weight:600;border-radius:999px;padding:3px 9px;white-space:nowrap;box-shadow:0 1px 5px #0003}
+  .sm-pin.big .p{left:-46px;top:-102px;width:92px;height:92px;box-shadow:0 0 0 3.5px var(--c);filter:drop-shadow(0 4px 6px #0006)}
+  .sm-pin.big .o{left:-10px;top:-10px;width:20px;height:20px;border-width:3.5px}
+  .sm-pin.big .t{top:15px;background:var(--c);color:#fff;font-size:14px;padding:5px 13px}
+  .sm-pin.big .w{position:absolute;left:0;top:0;transform-origin:0 -10px}
   .sm-pin.big.drop .w{animation:smDrop .95s ease-in-out}
   .sm-pin.big.hop .w{animation:smHop .72s ease-in-out}
   .sm-pin.big.drop .t{animation:smPop .25s .45s backwards}
   .sm-pin .r{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;border:4px solid var(--c);opacity:0;animation:smRing .8s .32s ease-out}
   .sm-pin .r2{animation-delay:.48s}
   @keyframes smDrop{0%{transform:translateY(-420px)}38%{transform:translateY(0) scale(1.25,.7)}54%{transform:translateY(-34px) scale(.92,1.1)}68%{transform:translateY(0) scale(1.14,.84)}80%{transform:translateY(-11px) scale(.97,1.04)}90%{transform:translateY(0) scale(1.05,.94)}100%{transform:none}}
-  @keyframes smHop{0%{transform:scale(.655)}14%{transform:scale(.78,.52)}42%{transform:translateY(-30px) scale(.96,1.06)}64%{transform:translateY(0) scale(1.13,.85)}82%{transform:translateY(-8px) scale(.98,1.03)}100%{transform:none}}
+  @keyframes smHop{0%{transform:scale(.5)}14%{transform:scale(.64,.42)}42%{transform:translateY(-30px) scale(.96,1.06)}64%{transform:translateY(0) scale(1.13,.85)}82%{transform:translateY(-8px) scale(.98,1.03)}100%{transform:none}}
   @keyframes smRing{0%{transform:scale(.2);opacity:.9}100%{transform:scale(2.1);opacity:0}}
   @keyframes smPop{0%{opacity:0}100%{opacity:1}}
   .sm-card{display:none;overflow-y:auto;color:#1e2320;padding:18px 18px 20px;position:relative}
@@ -249,7 +249,7 @@
   }
 
   /* ---------- 핀 · 지역 묶음 ---------- */
-  const pinHtml = (s, big) => `<div class="sm-pin ${big ? 'big ' + big : ''}" style="--c:${KIND[kindOf(s)][1]}">${big ? '<span class="r"></span><span class="r r2"></span>' : ''}<div class="w"><div class="p">${BOWL}</div></div><span class="t">${h(s.name)}</span></div>`;
+  const pinHtml = (s, big) => `<div class="sm-pin ${big ? 'big ' + big : ''}" style="--c:${KIND[kindOf(s)][1]}">${big ? '<span class="r"></span><span class="r r2"></span>' : ''}<span class="o"></span><div class="w"><div class="p"></div></div><span class="t">${h(s.name)}</span></div>`;
   const icon = html => ({ content: html, anchor: new naver.maps.Point(0, 0) });
   function drawPins(){
     [...M.pins.values(), ...M.bubbles].forEach(m => m.setMap(null)); M.pins.clear(); M.bubbles = [];
