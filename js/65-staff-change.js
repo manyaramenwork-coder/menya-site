@@ -128,5 +128,17 @@
   }
 
   hook();
-  new MutationObserver(() => { hook(); form(); moved(); segs(); }).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(() => { hook(); form(); ccPick(); moved(); segs(); }).observe(document.body, { childList: true, subtree: true });
+  // ---------- 겸직 매장: 버튼 → 고르는 칸 (직영점이 늘어나도 여러 곳을 고를 수 있게) ----------
+  function ccPick(){
+    const F = window.dmF, bs = [...document.querySelectorAll('#dm-modal .dm-dsel button[onclick^="dmStCc("]')]; if (!F || !bs.length) return;
+    const box = bs[0].parentElement, all = bs.map(b => [+b.getAttribute('onclick').match(/\d+/)[0], b.textContent.trim()]), cc = (F.cc || []).map(Number);
+    const on = all.filter(a => cc.includes(a[0])), off = all.filter(a => !cc.includes(a[0]));
+    box.className = 'dm-cc';
+    box.innerHTML = `<select aria-label="겸직 매장 고르기" ${off.length ? '' : 'disabled'} onchange="if(this.value)dmStCc(+this.value)"><option value="">${!off.length ? '모두 골랐어요' : on.length ? '매장 더 고르기' : '없음 (이 매장만)'}</option>${off.map(a => `<option value="${a[0]}">${esc(a[1])}</option>`).join('')}</select>`
+      + on.map(a => `<span class="dm-cc-on">${esc(a[1])}<button type="button" aria-label="${esc(a[1])} 빼기" onclick="dmStCc(${a[0]})">✕</button></span>`).join('');
+  }
+  const css = document.createElement('style');
+  css.textContent = `.dm-dsel{flex-wrap:wrap}.dm-cc{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.f2 .dm-cc select{width:calc(50% - 7px);min-width:170px}.dm-cc-on{display:inline-flex;align-items:center;background:#2d3726;color:#fff;font-size:12.5px;font-weight:600;border-radius:8px;height:38px;padding:0 4px 0 13px;white-space:nowrap}.dm-cc-on button{border:0;background:none;color:#c9d2c3;font-size:12px;padding:9px 9px;cursor:pointer}.dm-cc-on button:hover{color:#fff}`;
+  document.head.appendChild(css);
 })();
