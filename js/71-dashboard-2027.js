@@ -23,19 +23,51 @@
   const setText = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
   const setHtml = (el, t) => { if (el && el.__h !== t) { el.__h = t; el.innerHTML = t; } };
 
+  /* ---------- 인사말: 시간·요일·날짜에 맞춰 들어올 때마다 다르게 ----------
+     {n} = 이름. 문구를 더하거나 빼려면 아래 목록만 고치면 됨 */
+  const HI = {
+    dawn: ['이른 시간부터 고생 많으세요, {n}', '새벽 공기가 차요. 따뜻하게 입으세요, {n}'],
+    morning: ['좋은 아침이에요, {n}', '오늘도 힘차게 시작해 볼까요, {n}', '안녕하세요, {n}', '따뜻한 커피 한 잔 어떠세요, {n}'],
+    lunch: ['점심은 맛있게 드셨어요, {n}?', '점심 장사도 화이팅이에요, {n}', '맛있는 점심 드세요, {n}'],
+    noon: ['나른한 오후네요. 힘내세요, {n}', '안녕하세요, {n}', '오후도 잘 부탁드려요, {n}', '잠깐 스트레칭 어떠세요, {n}'],
+    evening: ['오늘도 고생 많으셨어요, {n}', '저녁은 챙겨 드셨어요, {n}?', '오늘 하루도 수고하셨어요, {n}'],
+    night: ['늦은 시간까지 고생 많으세요, {n}', '오늘은 푹 쉬세요, {n}'],
+    mon: ['새로운 한 주예요. 화이팅, {n}', '월요일도 가볍게 시작해요, {n}'], fri: ['드디어 금요일이에요, {n}', '한 주 동안 고생 많으셨어요, {n}'], week: ['주말에도 고생 많으세요, {n}', '즐거운 주말이에요, {n}'],
+    first: ['새로운 달이 시작됐어요, {n}'], newyear: ['새해 복 많이 받으세요, {n}', '2027년도 잘 부탁드려요, {n}'], xmas: ['메리 크리스마스, {n}'],
+    ramen: ['오늘도 진한 하루 되세요, {n}', '오늘 국물도 진하게 우러났나요, {n}?']
+  };
+  let hi = '', hiAt = 0;
+  function greet(){
+    if (!hi) {
+      const t = new Date(Date.now() + 9 * 3600e3), H = t.getUTCHours(), w = t.getUTCDay(), md = (t.getUTCMonth() + 1) * 100 + t.getUTCDate();
+      const time = H < 6 ? 'dawn' : H < 11 ? 'morning' : H < 14 ? 'lunch' : H < 18 ? 'noon' : H < 22 ? 'evening' : 'night';
+      let L = [...HI[time], ...HI[time]];                       // 시간대 인사가 가장 자주 나오게
+      if (w === 1 && H < 12) L.push(...HI.mon); if (w === 5 && H >= 12) L.push(...HI.fri); if (w === 0 || w === 6) L.push(...HI.week);
+      if (t.getUTCDate() === 1) L.push(...HI.first); if (md === 1225) L.push(...HI.xmas, ...HI.xmas); L.push(...HI.ramen);
+      if (md <= 103) L = [...L, ...HI.newyear, ...HI.newyear, ...HI.newyear];
+      let last = ''; try { last = localStorage.getItem('mm_hi') || ''; } catch (e) {}
+      L = L.filter(x => x !== last); hi = L[Math.floor(Math.random() * L.length)]; hiAt = Date.now();
+      try { localStorage.setItem('mm_hi', hi); } catch (e) {}
+    }
+    return hi.replace('2027년', new Date(Date.now() + 9 * 3600e3).getUTCFullYear() + '년').replace(/\{n\}(\??)/, (_, q) => `<span>${typeof greetName === 'function' ? greetName() : ''}${q}</span>`);
+  }
+
   function head(){
     const hero = main.querySelector('.page-hero'); if (!hero) return;
     hero.classList.add('d27');
     const now = new Date(Date.now() + 9 * 3600e3), day = '일월화수목금토'[now.getUTCDay()];
     setText(hero.querySelector('.eyebrow'), `${now.getUTCFullYear()}년 ${now.getUTCMonth() + 1}월 ${now.getUTCDate()}일 ${day}요일`);
     const h1 = hero.querySelector('h1'); if (!h1) return;
-    const hello = `안녕하세요, ${typeof greetName === 'function' ? greetName() : ''}`;
-    if (!hq()) return setHtml(h1, hello);
+    const hello = greet();
+    setHtml(h1, hello);
+    // 인사말 아래 한 줄: 처리할 발주
+    let sub = hero.querySelector('.d27-sub'); if (!sub) { sub = document.createElement('div'); sub.className = 'd27-sub'; h1.after(sub); }
+    if (!hq()) return setHtml(sub, '오늘도 좋은 하루 보내세요.');
     const po = main.querySelector('.gmd-o .gmd-box'), fc = main.querySelector('.fcd');
-    if (!fc || (po && !po.querySelector('.gmd-top') && !/못했어요/.test(po.textContent))) return setHtml(h1, hello);
+    if (!fc || (po && !po.querySelector('.gmd-top') && !/못했어요/.test(po.textContent))) return setHtml(sub, '오늘 처리할 일을 확인하고 있어요.');
     const sum = els => [...els].reduce((s, e) => s + (parseInt(e.textContent) || 0), 0);
     const n = sum(fc.querySelectorAll('.fcd-cnt b')) + (po ? sum(po.querySelectorAll('.gmd-top em')) : 0);
-    setHtml(h1, n ? `처리할 발주가 <em>${n}건</em> 있어요.` : '처리할 발주가 없어요.');
+    setHtml(sub, n ? `오늘 처리할 발주가 <em>${n}건</em> 있어요.` : '처리할 발주를 모두 끝냈어요.');
   }
   function sections(){
     main.querySelectorAll(':scope > .dash-sec').forEach(s => {
@@ -114,13 +146,15 @@
     const now = new Date(Date.now() + 9 * 3600e3), line = '<i></i><i></i>';
     main.innerHTML = `<div class="d27-load" role="status" aria-label="대시보드를 불러오는 중">
       <div class="ld-d">${now.getUTCFullYear()}년 ${now.getUTCMonth() + 1}월 ${now.getUTCDate()}일 ${'일월화수목금토'[now.getUTCDay()]}요일</div>
-      <div class="ld-h">안녕하세요, ${typeof greetName === 'function' ? greetName() : ''}</div>
+      <div class="ld-h">${greet()}</div>
+      <div class="ld-p">오늘 처리할 일을 확인하고 있어요.</div>
       ${!hq() && user().role === 'staff' ? '' : '<div class="ld-s"><b></b><b></b></div>'}<div class="ld-g"><div>${line}</div><div>${line}</div><div>${line}</div><div>${line}</div></div></div>`;
   };
 
   // 대시보드로 갈 때 24번 파일이 그리는 옛 '불러오는 중' 화면을 그리자마자 바꿔 줌 (화면에 나오기 전이라 안 보임)
   const goBase = go;
   go = function(p){
+    if (p === 'dash' && Date.now() - hiAt > 4000) hi = '';       // 대시보드에 새로 들어올 때마다 다른 인사
     const r = goBase.apply(this, arguments);
     if (p === 'dash' && !main.querySelector('.dash-sec') && main.querySelector(':scope > .page-hero') && /불러오는 중/.test(main.textContent)) window.d27Loading();
     return r;
