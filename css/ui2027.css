@@ -1,7 +1,7 @@
 /* ==========================================================
    2027 새 디자인 (2027-01-01)
    색: 웜톤(아이보리 바탕). 바꿀 때는 아래 :root 한 줄만 고치면 됨. 표가 있는 안쪽 화면의 카드는 흰색 유지
-   1 로그인 · 2 상단 메뉴 · 3 펼침/사이트 이동 · 4 휴대폰 전체 메뉴 · 5 대시보드
+   1 로그인 · 2 상단 메뉴 · 3 펼침/사이트 이동 · 4 휴대폰 전체 메뉴 · 5 대시보드 · 6 안쪽 화면
    ========================================================== */
 :root{--n-bg:#faf8f4;--n-pop:#fffdfa;--n-ink:#1a1613;--n-sub:#6b615a;--n-line:#e7e0d8;--n-soft:#f1ebe4;--n-soft2:#e8dfd5;--n-card:#f3ede6;--n-red:#c62429;--n-font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
 
@@ -185,6 +185,17 @@ html.mm-role-staff #main>#nt-dash-sec.dash-sec{grid-column:1/-1}
 .ld-s b,.ld-g i{animation:ldp 1.4s ease-in-out infinite alternate}@keyframes ldp{to{opacity:.45}}
 @media(prefers-reduced-motion:reduce){.ld-s b,.ld-g i{animation:none}}
 @media(max-width:860px){#app #main:has(>.d27-load){padding-top:18px}.ld-s,.ld-g{grid-template-columns:1fr;gap:12px}.ld-s{margin-bottom:50px}}
+/* ---------- 6 안쪽 화면 ---------- */
+/* 제목: 사진 배너 대신 큰 제목 + 설명 한 줄 */
+#main:not(:has(>.dash-sec))>.crumb{display:none}
+#main:not(:has(>.dash-sec))>.page-hero,#main:not(:has(>.dash-sec))>.page-hero.compact{display:block;min-height:0;padding:0;margin:6px 0 24px;background:none;border:0;border-radius:0;box-shadow:none;overflow:visible;font-family:var(--n-font);letter-spacing:-.02em}
+#main:not(:has(>.dash-sec))>.page-hero :is(.hero-image,.eyebrow){display:none}
+#main:not(:has(>.dash-sec))>.page-hero .hero-copy{padding:0;width:auto;max-width:none}
+#main:not(:has(>.dash-sec))>.page-hero h1{margin:0;font-size:36px;line-height:1.25;font-weight:650;letter-spacing:-.045em;color:var(--n-ink)}
+#main:not(:has(>.dash-sec))>.page-hero p{margin:6px 0 0;max-width:none;font-size:15px;line-height:1.55;color:var(--n-sub);word-break:keep-all}
+#main>.pg-guide{margin-top:-14px}
+#main .bi-row>.mn-sort{width:auto}
+@media(max-width:860px){#main:not(:has(>.dash-sec))>.page-hero{margin:0 0 18px}#main:not(:has(>.dash-sec))>.page-hero h1{font-size:28px}#main:not(:has(>.dash-sec))>.page-hero p{font-size:14px}}
 /* 아주 넓은 화면: 메뉴와 본문 줄 맞춤 */
 @media(min-width:1761px){
   #app .top,#app .tn-sub,.tn-mega{padding-left:calc((100vw - 1760px)/2 + 48px)!important;padding-right:calc((100vw - 1760px)/2 + 48px)!important}
