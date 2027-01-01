@@ -211,7 +211,7 @@
   function dashHtml(){
     const D = FN.data;
     if (!D) return '<div class="ns-empty">불러오는 중...</div>';
-    const list = (D.list || []).slice().sort((a, b) => b.at.localeCompare(a.at)).slice(0, 3);
+    const list = (D.list || []).slice().sort((a, b) => b.at.localeCompare(a.at)).slice(0, window.D27 ? 7 : 3);
     return list.map(n => `<button type="button" class="fnn-drow ${n.status === 'active' ? '' : 'done'}" onclick="fnOpen(${n.id}${n.pend ? ",'talk'" : ''})"><span class="t">${h(n.title)}</span>${n.pend ? `<em class="fnn-dcb">점주 댓글 ${n.pend}</em>` : ''}<small>${dt(n.at)}</small></button>`).join('')
       + `<a class="fnn-dall" onclick="go('${PAGE}')">가맹점 공지 전체 보기 ${ic('arrow')}</a>`;
   }
