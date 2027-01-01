@@ -289,7 +289,7 @@
     const D = NT.data;
     const rows = !D ? '<div class="ns-empty">불러오는 중...</div>'
       : !D.list.length ? '<div class="ns-empty">등록된 본사 공지가 없어요.</div>'
-      : D.list.slice(0, 3).map(n => `<div class="ns-row" role="button" tabindex="0" onclick="ntOpen(${n.id})"><span class="ns-date">${n.at.slice(5)}</span><span class="ns-title">${n.pinned ? '<em class="nt-pin">필독</em>' : ''}<span>${h(n.title)}</span></span><span class="ns-meta">${n.read ? (n.files ? '첨부 ' + n.files : '') : '<b class="ns-new">안 읽음</b>'}</span></div>`).join('');
+      : D.list.slice(0, window.D27 ? 7 : 3).map(n => `<div class="ns-row" role="button" tabindex="0" onclick="ntOpen(${n.id})"><span class="ns-date">${n.at.slice(5)}</span><span class="ns-title">${n.pinned ? '<em class="nt-pin">필독</em>' : ''}<span>${h(n.title)}</span></span><span class="ns-meta">${n.read ? (n.files ? '첨부 ' + n.files : '') : '<b class="ns-new">안 읽음</b>'}</span></div>`).join('');
     return `<section class="notice-strip wide nt-dash" id="nt-dash-box"><div class="ns-h">${ic('bell')}<b>본사 공지</b><a onclick="go('notice')">공지사항 전체 ${ic('arrow')}</a></div>${rows}</section>`;
   }
   function drawDash(){ const b = document.getElementById('nt-dash-box'); if (b) b.outerHTML = dashHtml(); }
