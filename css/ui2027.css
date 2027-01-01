@@ -156,7 +156,6 @@ html.mm-role-staff #main>#nt-dash-sec.dash-sec{grid-column:1/-1}
 .sv-st b{display:block;font-weight:650;letter-spacing:-.04em;font-size:19px;white-space:nowrap}.sv-st b.off{color:var(--n-sub);font-weight:500}.sv-k b{line-height:28px;height:28px;overflow:hidden}.sv-st .sv-big{font-size:36px;line-height:1.25}
 .sv-cmp em{font-style:normal;font-weight:600}.sv-cmp .up{color:#1f7a3d}.sv-cmp .dn{color:var(--n-red)}
 .sv-k{align-items:end;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;border-top:1px solid #ddd3c9;margin-top:16px;padding-top:14px}
-.sv-sum{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:14px 28px 0;font-size:14px;color:var(--n-sub)}.sv-sum b{font-size:18px;font-weight:650;color:var(--n-ink)}
 .sv-empty{display:grid;place-items:center;min-height:226px;box-sizing:border-box;background:var(--n-card);border-radius:20px;padding:20px;text-align:center;color:var(--n-sub)}
 /* 줄 목록 공통 */
 #main>.dash-sec :is(.card,.notice-strip,.gmd-c){border:0;border-radius:0;box-shadow:none;background:none;padding:0;margin:0}
@@ -190,7 +189,7 @@ html.mm-role-staff #main>#nt-dash-sec.dash-sec{grid-column:1/-1}
 @media(max-width:1100px){#app #main:has(>.dash-sec){gap:36px 32px}}
 @media(max-width:860px){
   #app #main:has(>.dash-sec){grid-template-columns:minmax(0,1fr);gap:32px;padding-top:18px}
-  .sv-two{grid-template-columns:1fr;gap:12px}.sv-st{padding:20px 22px}.sv-st .sv-big{font-size:31px}.sv-k{gap:10px}.sv-st b{font-size:17px}.sv-st .sv-k span{font-size:13px}.sv-sum{padding:12px 4px 0}
+  .sv-two{grid-template-columns:1fr;gap:12px}.sv-st{padding:20px 22px}.sv-st .sv-big{font-size:31px}.sv-k{gap:10px}.sv-st b{font-size:17px}.sv-st .sv-k span{font-size:13px}
   #main>.dash-sec .fcd-row{display:flex;flex-wrap:nowrap}
 }
 /* 경계: 바탕은 조금 진하게, 내용은 흰 칸. 칸 머리에 색 띠 */
@@ -212,8 +211,7 @@ html.mm-role-staff #main>#nt-dash-sec.dash-sec{grid-column:1/-1}
 .sv-two{gap:20px}.sv-st{background:#fff;border:1px solid var(--n-edge);border-top:4px solid var(--n-red);border-radius:18px;box-shadow:0 1px 2px rgba(70,50,30,.05),0 6px 18px rgba(70,50,30,.05);padding:20px 24px 22px}
 .sv-h a{height:32px;display:inline-flex;align-items:center;padding:0 12px;border-radius:99px;border:1px solid var(--n-edge);font-size:13px;color:#4d443d}.sv-h{align-items:center}.sv-h a:hover{background:var(--n-soft)}
 .sv-k{gap:8px;border-top:0;padding-top:0;align-items:stretch}.sv-k>div{background:var(--n-card);border-radius:12px;padding:10px 14px 8px;display:flex;flex-direction:column;justify-content:space-between;min-width:0}.sv-k span{font-size:13px}
-.sv-sum{align-items:center;margin-top:12px;padding:14px 24px;border-radius:14px;background:var(--n-ink);color:#d9cfc6}.sv-sum b{color:#fff;font-size:20px}
-@media(max-width:860px){#app #main:has(>.dash-sec){gap:14px}#main>.dash-sec:not(#sv-dash-sec)>:not(.sec-head){margin-left:16px!important;margin-right:16px!important}.sv-two{gap:14px}.sv-st{padding:16px 16px 16px}.sv-k>div{padding:9px 10px 7px}.sv-st b{font-size:15px}.sv-st .sv-big{font-size:30px}.sv-sum{padding:13px 18px}.d27-l button{padding:0 10px}.d27-ic{display:none}#main>.dash-sec>.sec-head{flex-wrap:wrap;gap:6px 8px}#main>.dash-sec>.sec-head h2{font-size:17px;white-space:nowrap}}
+@media(max-width:860px){#app #main:has(>.dash-sec){gap:14px}#main>.dash-sec:not(#sv-dash-sec)>:not(.sec-head){margin-left:16px!important;margin-right:16px!important}.sv-two{gap:14px}.sv-st{padding:16px 16px 16px}.sv-k>div{padding:9px 10px 7px}.sv-st b{font-size:15px}.sv-st .sv-big{font-size:30px}.d27-l button{padding:0 10px}.d27-ic{display:none}#main>.dash-sec>.sec-head{flex-wrap:wrap;gap:6px 8px}#main>.dash-sec>.sec-head h2{font-size:17px;white-space:nowrap}}
 @media(max-width:860px){.d27-sub,.ld-p{font-size:16px}}
 /* 매출 막대: 일별(14일) · 월별(12개월) */
 .sv-two[data-m=day] .m-mon,.sv-two[data-m=mon] .m-day{display:none}
