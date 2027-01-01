@@ -160,13 +160,18 @@
   });
 
   /* ---------- 좁은 화면: 전체 메뉴 ---------- */
+  const IC = { '대시보드': '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', '소통': '<path d="M4 5h16v11H10l-5 4v-4H4z"/>', '직영점': '<path d="M4 9l2-5h12l2 5v2H4zM6 11v9h12v-9M10 20v-5h4v5"/>',
+    '가맹점': '<circle cx="12" cy="5.5" r="2.5"/><circle cx="5.5" cy="18" r="2.5"/><circle cx="18.5" cy="18" r="2.5"/><path d="M12 8v4M6.5 15.7L12 12l5.5 3.7"/>', '물류': '<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/>',
+    '분석': '<path d="M5 20v-7M12 20V4M19 20v-10"/>', '자료실': '<path d="M3 6h7l2 3h9v10H3z"/>', '설정': '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.600l2.1 2.100M16.3 16.300l2.1 2.100M5.6 18.400l2.1-2.100M16.3 7.700l2.1-2.1"/>' };
+  const icon = k => `<span class="tn-gi"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ''}</svg></span>`;
   let sheetKey = '';
   function drawSheet(){
     put($('tn-sheet'), `<div class="tn-sh"><b>MENYA WORKS<i>.</i></b><button type="button" data-x>닫기</button></div><div class="tn-sb">` +
-      MODEL.map(g => g.k === '대시보드' || single(g)
-        ? `<button type="button" class="tn-g ${g.on ? 'on' : ''}" data-i="${idx(g.items[0])}">${g.k}${g.n ? `<i>${g.n}</i>` : ''}</button>`
-        : `<button type="button" class="tn-g ${g.on ? 'on' : ''}" data-s="${g.k}" aria-expanded="${sheetKey === g.k}"><span>${g.k}${g.n ? `<i>${g.n}</i>` : ''}</span>${V}</button>` +
-          (sheetKey === g.k ? `<div class="tn-gs">${g.cols.map(([t, l]) => `<h4>${h(t)}</h4>${l.map(i => item(i)).join('')}`).join('')}</div>` : '')).join('') +
+      MODEL.map(g => { const n = g.n ? `<i>${g.n}</i>` : '', op = sheetKey === g.k;
+        return g.k === '대시보드' || single(g)
+          ? `<div class="tn-gc"><button type="button" class="tn-g ${g.on ? 'on' : ''}" data-i="${idx(g.items[0])}">${icon(g.k)}<span>${g.k}${n}</span><svg class="tn-v go" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></button></div>`
+          : `<div class="tn-gc ${op ? 'op' : ''}"><button type="button" class="tn-g ${g.on ? 'on' : ''}" data-s="${g.k}" aria-expanded="${op}">${icon(g.k)}<span>${g.k}${n}</span>${V}</button>` +
+            (op ? `<div class="tn-gs">${g.cols.map(([t, l]) => `${g.cols.length > 1 ? `<h4>${h(t)}</h4>` : ''}${l.map(i => item(i)).join('')}`).join('')}</div>` : '') + '</div>'; }).join('') +
       (hq() ? `<div class="tn-sites in">${siteList()}</div>` : '') + '</div>');
   }
   function openSheet(){ const c = MODEL.find(g => g.on); sheetKey = c ? c.k : ''; closeAll(); $('tn-sheet').hidden = false; drawSheet(); document.documentElement.classList.add('tn-lock'); top.querySelector('.ham').setAttribute('aria-expanded', 'true'); const x = $('tn-sheet').querySelector('[data-x]'); if (x) x.focus(); }
