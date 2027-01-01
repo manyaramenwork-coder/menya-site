@@ -1,9 +1,9 @@
 
 /* ==========================================================
    대시보드 맨 위: 직영점 매출 (2026-11-18, 2027-01-01 두 매장으로)
-   ★ 2027-01-01: 쌍용본점·불당점을 같은 칸으로 나란히 + 직영점 합계. 아래 svHtml 참고
+   ★ 2027-01-01: 쌍용본점·불당점을 같은 칸으로 나란히. 아래 svHtml 참고
      - 집계는 어제까지. 이번 달 자료가 아직 없으면(매달 1일 등) 지난달을 보여 줌
-     - 불당점 배달: 자료가 하나도 없으면 '시작 전'. delivery_data(79)에 자료가 쌓이면 자동으로 나오고 합계에도 들어감
+     - 불당점 배달: 자료가 하나도 없으면 '시작 전'. delivery_data(79)에 자료가 쌓이면 자동으로 나옴
      - 전월 대비: 지난달이 온전히 있을 때만 (새 매장은 첫 매출 다음 다음 달부터)
      - 배달 내역(총매출·배민 포장·쿠팡·수수료·마일리지 잔액)은 직영점 매출 조회에서 봄
    -- 아래는 예전 기록 --
@@ -126,9 +126,7 @@
       <div class="sv-k">${c('홀·포장', o.end ? won(o.cur) : '집계 전', !o.end)}${
         o.dAny ? c('배달 순매출' + upTo(o), o.dEnd ? won(o.d) : '집계 전', !o.dEnd, '배달 총매출 + 배민 포장 + 쿠팡이츠 − 수수료') : c('배달 순매출', '시작 전', true)}${
         c('어제' + (!o.dAny || o.hY == null ? '' : o.dY == null ? ' (홀·포장만)' : o.oUse && o.oEnd < yd ? ' (배달 집계 중)' : ''), yHall(o), o.hY == null)}</div></div>`;
-    const ys = L.filter(o => o.hY != null);
-    return `<div class="sv-two n${L.length}" data-m="${svMode}">${L.map(card).join('')}</div>` + (L.length > 1
-      ? `<div class="sv-sum"><span>직영점 합계</span><b>${won(L.reduce((s, o) => s + o.total, 0))}원</b>${ys.length ? `<span>어제 ${won(ys.reduce((s, o) => s + o.hY + (o.dY || 0), 0))}원</span>` : ''}</div>` : '');
+    return `<div class="sv-two n${L.length}" data-m="${svMode}">${L.map(card).join('')}</div>`;      // 직영점 합계는 2027-01-01에 뺌
   }
 
   // 매출 데이터: 매출 조회 화면과 같은 sales_data를 받아 같은 변수(SALES)에 넣음. 30분 지나면 다시 받음
