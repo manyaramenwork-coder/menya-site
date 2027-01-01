@@ -47,6 +47,15 @@
   function label(){ const b = main.querySelector('.d27-jt .d27-l button'); if (b) { setText(b, open ? '접기' : '자세히'); b.setAttribute('aria-expanded', String(open)); } }
   window.d27Jt = function(){ open = !open; const g = main.querySelector('.d27-more'); if (g) { g.hidden = !open; if (open) g.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } label(); };
 
+  /* 자료를 받는 동안: 옛 배너 대신 대시보드와 같은 자리에 빈 칸을 보여 줌 */
+  window.d27Loading = function(){
+    const now = new Date(Date.now() + 9 * 3600e3), line = '<i></i><i></i>';
+    main.innerHTML = `<div class="d27-load" role="status" aria-label="대시보드를 불러오는 중">
+      <div class="ld-d">${now.getUTCFullYear()}년 ${now.getUTCMonth() + 1}월 ${now.getUTCDate()}일 ${'일월화수목금토'[now.getUTCDay()]}요일</div>
+      <div class="ld-h">안녕하세요, ${typeof greetName === 'function' ? greetName() : ''}</div>
+      ${!hq() && user().role === 'staff' ? '' : '<div class="ld-s"><b></b><b></b></div>'}<div class="ld-g"><div>${line}</div><div>${line}</div><div>${line}</div><div>${line}</div></div></div>`;
+  };
+
   function run(){ if (!main.querySelector(':scope > .dash-sec')) return; try { head(); sections(); } catch (e) { console.warn('대시보드 모양 실패', e); } }
   new MutationObserver(run).observe(main, { childList: true, subtree: true });
   run();
