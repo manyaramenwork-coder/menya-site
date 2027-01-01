@@ -2,7 +2,7 @@
    대시보드 A안 (2027-01-01) — 모양 정리만, 내용은 각 파일이 그린 그대로
    - 제목: 처리할 발주 건수 (FC다움 미확인·진행중 + 파트너스 접수·발송 대기), 매장 계정은 인사말
    - 칸 제목 오른쪽에 '전체 보기'로 통일
-   - 제때 공급 현황: 요약만 보이고 '자세히'를 누르면 순위·품목·확인 매장이 펼쳐짐
+   - 제때 공급 현황: 매장 순위 / 품목 비중 그림, '자세히'를 누르면 순위·품목·확인 매장이 펼쳐짐
    ========================================================== */
 (function(){
   const main = document.getElementById('main'); if (!main) return;
@@ -84,7 +84,7 @@
       }
       if (L && !hd.querySelector('.d27-l')) hd.insertAdjacentHTML('beforeend', `<span class="d27-l">${L.map(([t, f]) => `<button type="button" onclick="${f}">${t}</button>`).join('')}</span>`);
       const grid = s.querySelector(':scope > .dash-grid');
-      if (grid) { s.classList.add('d27-jt'); main.querySelectorAll(':scope > .d27-more').forEach(e => e.remove()); grid.classList.add('d27-more'); grid.hidden = !open; main.appendChild(grid); label(); }
+      if (grid) { s.classList.add('d27-jt'); jtBox(s); main.querySelectorAll(':scope > .d27-more').forEach(e => e.remove()); grid.classList.add('d27-more'); grid.hidden = !open; main.appendChild(grid); label(); }
     });
   }
   /* ---------- 그림 버튼 + 옆으로 펼쳐지는 칸 (2027-01-01) ----------
@@ -138,6 +138,49 @@
     if (window.innerWidth <= 860) { const r = s.getBoundingClientRect(); if (r.top > window.innerHeight * .6) window.scrollBy({ top: r.top - window.innerHeight * .42, behavior: 'smooth' }); }
   });
 
+  /* ---------- 제때 공급: 매장 순위(막대) / 품목 비중(원그래프) (2027-01-01) ----------
+     숫자는 대시보드가 이미 받은 DASH.jt 그대로 (부가세 제외). 누를 때마다 처음부터 움직임 */
+  const JC = ['#c62429', '#d9912f', '#2b78b8', '#6b8f2a', '#cfc5ba'];
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const man = v => v >= 1e4 ? Math.round(v / 1e4).toLocaleString('ko-KR') + '만원' : Math.round(v).toLocaleString('ko-KR') + '원';
+  const pName = t => { const k = String(t).match(/=\s*([^=]+)$/); return (k ? k[1] : String(t).replace(/[(_].*$/, '')).replace(/^멘야마쯔리\s*/, '').trim(); };
+  let jm = 'rank'; try { if (localStorage.getItem('mm_jt_mode') === 'item') jm = 'item'; } catch (e) {}
+  function jtRank(J){
+    const L = J.stores.slice(0, 5), top = Math.max(1, +L[0][1]);
+    return `<div class="jt-r">${L.map((r, i) => `<button type="button" data-st="${esc(r[0])}" style="--i:${i}"><em>${i + 1}</em><b>${esc(String(r[0]).replace(/^멘야마쯔리\s+/, ''))}</b><span><i style="width:${Math.max(2, r[1] / top * 100).toFixed(1)}%"></i></span><u>${man(+r[1])}</u></button>`).join('')}</div>`;
+  }
+  function jtItem(J){
+    const L = J.prods.slice(0, 4).map(p => [pName(p[1]), +p[2]]), rest = J.supply - L.reduce((a, p) => a + p[1], 0);
+    if (rest > 0) L.push(['그 외 품목', rest]);
+    const R = 62, C = 2 * Math.PI * R; let at = 0;
+    const arc = L.map(([n, v], i) => { const w = v / J.supply * C, g = L.length > 1 ? Math.min(2.5, w / 2) : 0, o = at; at += w;
+      return `<circle data-i="${i}" r="${R}" cx="80" cy="80" stroke="${rest > 0 && i === L.length - 1 ? JC[4] : JC[i]}" stroke-dasharray="${(w - g).toFixed(2)} ${(C - w + g).toFixed(2)}" stroke-dashoffset="${(-o).toFixed(2)}"/>`; }).join('');
+    const pc = v => Math.round(v / J.supply * 100) + '%';
+    return `<div class="jt-p"><div class="jt-o"><svg viewBox="0 0 160 160" role="img" aria-label="품목별 공급가 비중"><mask id="jtm" maskUnits="userSpaceOnUse" x="0" y="0" width="160" height="160"><circle class="jt-m" r="${R}" cx="80" cy="80" pathLength="100"/></mask><g mask="url(#jtm)">${arc}</g></svg><div><b>${pc(L[0][1])}</b><small>${esc(L[0][0])}</small></div></div>
+      <ul>${L.map(([n, v], i) => `<li data-i="${i}" data-p="${pc(v)}" data-n="${esc(n)}" style="--i:${i}"><i style="background:${rest > 0 && i === L.length - 1 ? JC[4] : JC[i]}"></i><b>${esc(n)}</b><u>${man(v)}</u><em>${pc(v)}</em></li>`).join('')}</ul></div>`;
+  }
+  function jtDraw(box){
+    const J = (typeof DASH !== 'undefined' && DASH && DASH.jt) || null;
+    if (!J || !(J.supply > 0) || !J.stores.length || !J.prods.length) { box.innerHTML = '<div class="jt-e">이번 달 제때 자료가 아직 없어요.</div>'; return; }
+    box.innerHTML = `<div class="jt-h"><div><small>${esc(typeof META !== 'undefined' && META.dashLabel || '')} 공급가</small><b>${Math.round(J.supply).toLocaleString('ko-KR')}원</b><small>매장 ${J.stores.length}곳 · 주문 ${J.orders}건 · 부가세 제외</small></div>
+      <span class="sv-seg" role="group" aria-label="공급 현황 보기"><button type="button" data-j="rank" aria-pressed="${jm === 'rank'}">매장 순위</button><button type="button" data-j="item" aria-pressed="${jm === 'item'}">품목 비중</button></span></div>${jm === 'rank' ? jtRank(J) : jtItem(J)}`;
+  }
+  function jtBox(s){ if (s.querySelector(':scope > .d27-jv')) return; const b = document.createElement('div'); b.className = 'd27-jv'; s.appendChild(b); jtDraw(b); }
+  main.addEventListener('click', e => {
+    const m = e.target.closest('.d27-jv [data-j]'), r = e.target.closest('.jt-r [data-st]');
+    if (r) return openStore(r.dataset.st);
+    if (!m || m.dataset.j === jm) return;
+    jm = m.dataset.j; try { localStorage.setItem('mm_jt_mode', jm); } catch (x) {}
+    const b = m.closest('.d27-jv'); jtDraw(b); b.querySelector(`[data-j=${jm}]`).focus({ preventScroll: true });
+  });
+  const jtPick = e => {                                         // 조각이나 줄에 올리면 가운데 숫자가 바뀜
+    const x = e.target.closest && e.target.closest('.jt-p [data-i]'), box = e.target.closest && e.target.closest('.jt-p'); if (!box || (!x && e.type !== 'mouseout')) return;
+    const i = x && e.type !== 'mouseout' ? x.dataset.i : null, li = box.querySelector(`li[data-i="${i || 0}"]`);
+    setText(box.querySelector('.jt-o b'), li.dataset.p); setText(box.querySelector('.jt-o small'), li.dataset.n);
+    box.querySelectorAll('[data-i]').forEach(k => k.classList.toggle('dim', i !== null && k.dataset.i !== i));
+  };
+  ['mouseover', 'mouseout', 'click'].forEach(t => main.addEventListener(t, jtPick));
+
   function label(){ const b = main.querySelector('.d27-jt .d27-l button'); if (b) { setText(b, open ? '접기' : '자세히'); b.setAttribute('aria-expanded', String(open)); } }
   window.d27Jt = function(){ open = !open; const g = main.querySelector('.d27-more'); if (g) { g.hidden = !open; if (open) g.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } label(); };
 
@@ -151,9 +194,25 @@
       ${!hq() && user().role === 'staff' ? '' : '<div class="ld-s"><b></b><b></b></div>'}<div class="ld-g"><div>${line}</div><div>${line}</div><div>${line}</div><div>${line}</div></div></div>`;
   };
 
+  /* 매달 1~7일에는 제때 공급을 지난달 기준으로 (월초에는 며칠치뿐이라 순위가 뜻이 없음)
+     서버 함수 dash_jt_last. 못 받으면 원래대로 이번 달 숫자 */
+  function jtLast(){
+    const sb = window.SB; if (!sb || sb.__jtLast) return; sb.__jtLast = true;
+    const rpc = sb.rpc.bind(sb);
+    sb.rpc = function(name){
+      if (name !== 'dash_data' || new Date(Date.now() + 9 * 3600e3).getUTCDate() > 7) return rpc.apply(null, arguments);
+      return Promise.all([rpc.apply(null, arguments), Promise.resolve(rpc('dash_jt_last')).catch(() => null)]).then(([r, l]) => {
+        const d = l && !l.error && l.data;
+        if (r && r.data && r.data.meta && !r.data.meta.dashPrev && d && d.jt && d.jt.supply > 0) { r.data.jt = d.jt; r.data.meta.dashLabel = d.label; }
+        return r;
+      });
+    };
+  }
+
   // 대시보드로 갈 때 24번 파일이 그리는 옛 '불러오는 중' 화면을 그리자마자 바꿔 줌 (화면에 나오기 전이라 안 보임)
   const goBase = go;
   go = function(p){
+    if (p === 'dash') jtLast();
     if (p === 'dash' && Date.now() - hiAt > 4000) hi = '';       // 대시보드에 새로 들어올 때마다 다른 인사
     const r = goBase.apply(this, arguments);
     if (p === 'dash' && !main.querySelector('.dash-sec') && main.querySelector(':scope > .page-hero') && /불러오는 중/.test(main.textContent)) window.d27Loading();
