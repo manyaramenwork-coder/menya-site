@@ -56,6 +56,14 @@
       ${!hq() && user().role === 'staff' ? '' : '<div class="ld-s"><b></b><b></b></div>'}<div class="ld-g"><div>${line}</div><div>${line}</div><div>${line}</div><div>${line}</div></div></div>`;
   };
 
+  // 대시보드로 갈 때 24번 파일이 그리는 옛 '불러오는 중' 화면을 그리자마자 바꿔 줌 (화면에 나오기 전이라 안 보임)
+  const goBase = go;
+  go = function(p){
+    const r = goBase.apply(this, arguments);
+    if (p === 'dash' && !main.querySelector('.dash-sec') && main.querySelector(':scope > .page-hero') && /불러오는 중/.test(main.textContent)) window.d27Loading();
+    return r;
+  };
+
   function run(){ if (!main.querySelector(':scope > .dash-sec')) return; try { head(); sections(); } catch (e) { console.warn('대시보드 모양 실패', e); } }
   new MutationObserver(run).observe(main, { childList: true, subtree: true });
   run();
