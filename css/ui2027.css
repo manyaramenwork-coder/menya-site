@@ -95,12 +95,22 @@ body #login{display:block;min-height:100vh;min-height:100svh;background:var(--n-
 .tn-lock{overflow:hidden}
 .tn-sh{position:sticky;top:0;background:var(--n-bg);height:60px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;z-index:1}
 .tn-sh b{font-weight:800;font-size:20px;letter-spacing:-.04em}.tn-sh b i{font-style:normal;color:var(--n-red)}.tn-sh button{font-size:16px;font-weight:550;padding:12px 0 12px 16px}
-.tn-sb{padding:4px 20px 40px}
-.tn-sheet .tn-g{width:100%;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--n-line);padding:15px 0;font-size:23px;font-weight:600;letter-spacing:-.04em;text-align:left}
-.tn-sheet .tn-g .tn-v{width:16px;height:16px}.tn-sheet .tn-g[aria-expanded=true] .tn-v{transform:rotate(180deg)}
-.tn-gs{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;padding-bottom:16px}.tn-gs h4{grid-column:1/-1;margin:8px 0 0;font-size:14px;font-weight:500;color:var(--n-sub)}
-.tn-sheet .tn-gs :is(button,a){font-size:16px;font-weight:500;padding:11px 0;text-align:left;text-decoration:none;color:var(--n-ink)}.tn-sheet .tn-gs button.on{color:var(--n-red);font-weight:650}
-.tn-sites.in{position:static;width:auto;box-shadow:none;border-top:1px solid var(--n-line);border-radius:0;padding:14px 0 0}.tn-sites.in p{padding-left:0}
+.tn-sheet .tn-sh button{height:38px;padding:0 16px;border-radius:99px;background:var(--n-soft);font-size:15px}
+.tn-sb{padding:6px 16px 40px;display:grid;gap:8px}
+/* 묶음: 흰 칸 하나가 버튼 하나 */
+.tn-gc{background:#fff;border:1px solid var(--n-line);border-radius:16px;overflow:hidden}
+.tn-sheet .tn-g{width:100%;min-height:60px;display:flex;align-items:center;gap:12px;padding:10px 16px 10px 12px;font-size:17px;font-weight:600;letter-spacing:-.03em;text-align:left}
+.tn-g>span:not(.tn-gi){flex:1}
+.tn-gi{flex:none;width:38px;height:38px;border-radius:11px;background:var(--n-soft);display:grid;place-items:center}.tn-gi svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.700;stroke-linecap:round;stroke-linejoin:round}
+.tn-sheet .tn-g.on .tn-gi{background:var(--n-red);color:#fff}
+.tn-sheet .tn-g .tn-v{width:16px;height:16px;color:var(--n-sub)}.tn-sheet .tn-g .tn-v.go{transform:rotate(-90deg)}.tn-sheet .tn-g[aria-expanded=true] .tn-v{transform:rotate(180deg)}
+.tn-sheet .tn-g:active,.tn-sheet .tn-gs :is(button,a):active{background:var(--n-soft2)}
+/* 하위 메뉴: 색이 깔린 네모 버튼 */
+.tn-gs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:2px 12px 14px}.tn-gs h4{grid-column:1/-1;margin:8px 0 0 2px;font-size:13px;line-height:1.400;font-weight:500;color:var(--n-sub)}
+.tn-sheet .tn-gs :is(button,a){display:flex;align-items:center;min-height:50px;padding:8px 14px;border-radius:12px;background:var(--n-soft);font-size:15px;line-height:1.300;font-weight:550;text-align:left;text-decoration:none;color:var(--n-ink);word-break:keep-all}
+.tn-sheet .tn-gs button.on{background:var(--n-ink);color:#fff}.tn-sheet .tn-gs button.on i{color:#ff9a9d}
+.tn-sites.in{position:static;width:auto;box-shadow:none;background:none;border-radius:0;padding:14px 0 0;display:grid;gap:8px}.tn-sites.in p{padding:0 2px}
+.tn-sites.in :is(a,button){background:#fff;border:1px solid var(--n-line)!important;border-radius:16px}#app .tn-sites.in .cur{background:var(--n-soft)}
 @media(max-width:1280px){#app .top{padding:0 28px;gap:16px}#app .top .tn-m button{padding:9px 9px;font-size:15px}#app .top .tn-pill,#app .top .nt-bell{padding:0 14px}#app .main,body.mm-col #app .main,#app .tn-sub{padding-left:28px;padding-right:28px}.tn-mega{padding-left:28px;padding-right:28px}.tn-sites{left:16px}}
 @media(max-width:1100px){
   #app .tn-m,#app #tn-set,#app #tn-new{display:none!important}
