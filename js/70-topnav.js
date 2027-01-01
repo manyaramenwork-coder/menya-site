@@ -30,9 +30,6 @@
     'FC다움 공지': ['가맹점', 'FC다움'], 'FC다움 발주': ['가맹점', 'FC다움']
   };
   const ORDER = ['대시보드', '소통', '직영점', '가맹점', '물류', '분석', '자료실', '설정'];
-  const DESC = { '소통': '공지를 확인하고 결재를 올려요.', '직영점': '직원과 근무, 매출을 매장별로 확인해요.',
-    '가맹점': '점주님 공지, 발주, 매장 정보를 한곳에서 확인해요.', '물류': '제때 공급과 본사 창고를 확인해요.',
-    '분석': '상권과 시장 흐름을 살펴봐요.', '자료실': '매뉴얼과 거래처, 브랜드 채널을 모아 뒀어요.', '설정': '회사 정보와 사용자를 관리해요.' };
   const SITES = [['W', '#161616', 'MENYA WORKS', '본사·직영점 업무', ''],
     ['영', '#c62429', '영업관리', '상권분석, 샵인샵 영업', 'https://crm.menyamatsuri.work/'],
     ['P', '#1d2f4f', '멘야 파트너스', '점주님이 보는 화면', 'https://store.menyamatsuri.work/']];
@@ -43,7 +40,7 @@
   const badge = el => { const b = el.querySelector('.nt-badge'); return b ? b.textContent.trim() : ''; };
   const pageOf = el => ((el.getAttribute('onclick') || '').match(/go\('([^']+)'/) || [])[1] || '';
 
-  let active = 'dash', MODEL = [], FLAT = [], openKey = '';
+  let active = 'dash', MODEL = [], FLAT = [], openKey = '', byHover = false, ht = 0;
 
   /* ---------- #side 읽기 ---------- */
   function read(){
@@ -115,14 +112,17 @@
   function mark(){
     top.querySelectorAll('[data-g]').forEach(b => { const on = b.dataset.g === openKey; b.classList.toggle('op', on); if (b.hasAttribute('aria-expanded')) b.setAttribute('aria-expanded', String(on)); });
   }
+  // 2027-01-01: 한 묶음씩이 아니라 전체 카테고리를 한 번에 보여 줌. k = 지금 가리킨 묶음(제목만 강조)
   function drawMega(k){
-    const g = MODEL.find(x => x.k === k); if (!g) return closeAll();
+    const L = MODEL.filter(g => g.k !== '대시보드'); if (!L.length) return closeAll();
     openKey = k;
-    put($('tn-mega'), `<div class="tn-h"><h3>${g.k}</h3><p>${DESC[g.k] || ''}</p></div>` + g.cols.map(([t, l]) => `<div><h4>${h(t)}</h4>${l.map(i => item(i)).join('')}</div>`).join(''));
+    put($('tn-mega'), `<div class="tn-all" style="--n:${L.length}">` + L.map(g => `<section data-c="${g.k}"><h3>${g.k}</h3>${g.cols.map(([t, l]) =>
+      `${g.cols.length > 1 ? `<h4>${h(t)}</h4>` : ''}${l.map(i => item(i)).join('')}`).join('')}</section>`).join('') + '</div>');
+    $('tn-mega').querySelectorAll('[data-c]').forEach(e => e.classList.toggle('hot', e.dataset.c === k));
     $('tn-mega').hidden = false; $('tn-sites').hidden = true; mark();
   }
   function closeAll(){
-    openKey = ''; $('tn-mega').hidden = true; $('tn-sites').hidden = true; mark();
+    openKey = ''; byHover = false; clearTimeout(ht); $('tn-mega').hidden = true; $('tn-sites').hidden = true; mark();
     const b = $('tn-brand'); if (b && b.hasAttribute('aria-expanded')) b.setAttribute('aria-expanded', 'false');
   }
   const home = () => { closeAll(); closeSheet(); go('dash'); };
@@ -139,7 +139,9 @@
     if (g) {
       const m = MODEL.find(x => x.k === g.dataset.g);
       if (m && (m.k === '대시보드' || single(m))) { closeAll(); m.items[0].el.click(); return; }
-      return openKey === g.dataset.g ? closeAll() : drawMega(g.dataset.g);
+      // 마우스로 이미 펼쳐진 상태에서 누르면 닫히지 않고 그대로 고정
+      if (openKey === g.dataset.g && !byHover) return closeAll();
+      byHover = false; return drawMega(g.dataset.g);
     }
     if (e.target.closest('#tn-brand')) {
       if (!hq()) return home();
@@ -151,6 +153,20 @@
     if (e.target.closest('#tn-mega,#tn-sites')) return pick(e);
     closeAll();
   });
+  /* 마우스를 올리면 펼치고, 메뉴 밖으로 나가면 닫음. 스치기만 할 때 열리지 않게 조금 기다림 */
+  const mouse = e => e.pointerType === 'mouse' && window.innerWidth > 1100;
+  const wait = (f, ms) => { clearTimeout(ht); ht = setTimeout(f, ms); };
+  $('tn-m').addEventListener('pointerover', e => {
+    const b = mouse(e) && e.target.closest('[data-g]'); if (!b) return;
+    const k = b.dataset.g;
+    if (k === '대시보드') { if (openKey && byHover) wait(closeAll, 250); return; }
+    if (!$('tn-sites').hidden) return;
+    wait(() => { if (!openKey) byHover = true; drawMega(k); }, openKey ? 60 : 140);
+  });
+  $('tn-mega').addEventListener('pointerover', e => { if (mouse(e)) clearTimeout(ht); });
+  top.addEventListener('pointerleave', e => { if (mouse(e)) { clearTimeout(ht); if (openKey && byHover) wait(closeAll, 300); } });
+  // 마우스로 누른 뒤 화면 캡처 등으로 돌아왔을 때 검은 테두리가 남지 않게
+  top.addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail > 0) b.blur(); });
   $('tn-sub').addEventListener('click', pick);
   document.addEventListener('click', e => { if (!e.target.closest('.top')) closeAll(); });
   document.addEventListener('keydown', e => {
