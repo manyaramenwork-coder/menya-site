@@ -185,9 +185,9 @@
 
   /* ---------- 사이드바 접기 (PC) ---------- */
   const KEY = 'mm-side-col', wide = () => window.matchMedia('(min-width: 861px)').matches;
-  let col = false; try { col = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  let col = false;   // 2027-01-01: 상단 메뉴로 바뀌어 접기 기능은 쓰지 않음
   const top = document.querySelector('.top');
-  if (top && !document.getElementById('mm-sidetog')) {
+  if (false && top && !document.getElementById('mm-sidetog')) {
     top.insertAdjacentHTML('afterbegin', `<button class="mm-sidetog" id="mm-sidetog" type="button" onclick="mmSideToggle()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z M9 5v14"/><path class="mm-st-ar" d="M15 10l-2 2 2 2"/></svg></button>`);
   }
   function applyCol(){
