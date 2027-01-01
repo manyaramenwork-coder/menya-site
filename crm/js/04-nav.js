@@ -31,7 +31,7 @@ function buildNav(){
   const link = ([k, l]) => `<a href="#${k}" data-v="${k}" class="${state.view === k ? 'on' : ''}" ${state.view === k ? 'aria-current="page"' : ''}>${svg(k)}<span>${l}</span>${b[k] ? `<em>${b[k]}</em>` : ''}</a>`;
   $('side').innerHTML = NAV_GROUPS.map(([g, items]) => `<div class="side-grp">${g}</div>` + items.map(link).join('')).join('') +
     '<div class="side-gap"></div><div class="side-grp">관리</div>' + link(DB_ITEM) + (state.admin ? link(['ingest', '수집 현황']) : '') +
-    '<div class="side-gap"></div><a href="https://menyamatsuri.work/" class="ext">매장관리로 돌아가기</a>';
+    '<div class="side-gap"></div><a href="https://menyamatsuri.work/" class="ext">MENYA WORKS로 돌아가기</a>';
   const inMore = !BNAV.some(([k]) => k === state.view);
   $('bnav').innerHTML = BNAV.map(([k, l]) => {
     const on = k === 'more' ? inMore : state.view === k;
@@ -55,7 +55,7 @@ function openMore(){
   const groups = NAV_GROUPS.map(([g, items]) => [g, items.filter(([k]) => !inBar.includes(k))]).filter(([, items]) => items.length);
   groups.push(['관리', [DB_ITEM].concat(state.admin ? [['ingest', '수집 현황', '지역 수집 진행·실패 확인']] : [])]);
   $('more-sheet').innerHTML = '<div class="sheet-hd">더보기</div>' + groups.map(([g, items]) => `<div class="sheet-grp">${g}</div>` + items.map(btn).join('')).join('') +
-    `<a href="https://menyamatsuri.work/">매장관리로 돌아가기</a><button data-v="logout" class="lo">로그아웃</button>`;
+    `<a href="https://menyamatsuri.work/">MENYA WORKS로 돌아가기</a><button data-v="logout" class="lo">로그아웃</button>`;
   $('more-sheet').hidden = false; $('scrim').hidden = false;
 }
 $('more-sheet').addEventListener('click', async e => {
