@@ -19,8 +19,7 @@
     '직영점 관리': ['직영점', '직원·근무'], '인사관리': ['직영점', '직원·근무'],
     '가맹점': ['가맹점', ''], '가맹점 현황': ['가맹점', '매장'],
     '제때 관리': ['물류', '제때 관리'], '본사 발주·재고': ['물류', '본사 발주·재고'],
-    '분석 시스템': ['분석', '분석 시스템'],
-    '매뉴얼 관리': ['자료실', '매뉴얼'], '거래처·계정 관리': ['자료실', '거래처·계정'], '브랜드 채널': ['자료실', '브랜드 채널'],
+    '매뉴얼 관리': ['자료실', '매뉴얼'], '거래처·계정 관리': ['자료실', '거래처·계정'],
     '회사·조직 설정': ['설정', '회사'], '사용자 관리': ['설정', '사용자']
   };
   // 하위 메뉴 이름으로 따로 옮기는 것
@@ -29,9 +28,9 @@
     '가맹점 현황': ['가맹점', '매장'], '점주 계정': ['가맹점', '매장'],
     'FC다움 공지': ['가맹점', 'FC다움'], 'FC다움 발주': ['가맹점', 'FC다움']
   };
-  const ORDER = ['대시보드', '소통', '직영점', '가맹점', '물류', '분석', '자료실', '설정'];
+  const ORDER = ['대시보드', '소통', '직영점', '가맹점', '물류', '자료실', '설정'];
   const SITES = [['W', '#161616', 'MENYA WORKS', '본사·직영점 업무', ''],
-    ['영', '#c62429', '영업관리', '상권분석, 샵인샵 영업', 'https://crm.menyamatsuri.work/'],
+    ['영', '#c62429', '영업관리', '상권·시장 분석, 샵인샵 영업', 'https://crm.menyamatsuri.work/'],
     ['P', '#1d2f4f', '멘야 파트너스', '점주님이 보는 화면', 'https://store.menyamatsuri.work/']];
 
   const user = () => (typeof SESSION !== 'undefined' && SESSION && SESSION.user) || null;
@@ -52,6 +51,8 @@
     };
     side.querySelectorAll('.nav-items > .cat').forEach(cat => {
       if (cat.querySelector('.soon')) return;                 // 준비 중 메뉴는 완성될 때까지 숨김
+      if (text(cat) === '브랜드 채널') return;                 // 대시보드 인사말 옆 그림 버튼으로 (71번 파일)
+      if (text(cat) === '분석 시스템') return;                 // 2027-01-02 영업관리 '시장 분석'으로 옮김
       const name = text(cat), sub = cat.nextElementSibling && cat.nextElementSibling.classList.contains('sub') ? cat.nextElementSibling : null;
       const to = MAP[name] || ['자료실', name];
       if (!sub) return add(to[0], to[1], cat, name);
