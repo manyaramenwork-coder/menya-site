@@ -301,3 +301,7 @@ html.mm-role-staff #main>#nt-dash-sec.dash-sec{grid-column:1/-1}
 @keyframes jtw{from{transform:scaleX(0)}}@keyframes jts{from{stroke-dashoffset:100}}
 @media(max-width:480px){.jt-h{flex-wrap:wrap}.jt-h .sv-seg{margin-left:0}.jt-r button{grid-template-columns:24px 74px minmax(0,1fr) 70px;gap:8px;font-size:14px}.jt-p{grid-template-columns:minmax(0,1fr);gap:10px}.jt-o{width:176px;margin:0 auto}}
 @media(prefers-reduced-motion:reduce){.d27-jv *{animation:none!important;transition:none!important}}
+/* 매출을 받는 동안: 같은 크기의 빈 카드 */
+.sv-wait>div{box-sizing:border-box;min-height:328px;padding:26px 24px 24px;display:flex;flex-direction:column;gap:12px;background:#fff;border:1px solid var(--n-edge);border-top:4px solid var(--n-red);border-radius:20px}.sv-wait strong{font-size:20px;font-weight:650;color:var(--n-ink)}
+.sv-wait i{display:block;border-radius:10px;background:var(--n-soft);animation:ldp 1s ease-in-out infinite alternate}.sv-wait i:nth-of-type(1){flex:1}.sv-wait i:nth-of-type(2){width:45%;height:34px}.sv-wait i:nth-of-type(3){height:60px}
+@media(prefers-reduced-motion:reduce){.sv-wait i{animation:none}}
