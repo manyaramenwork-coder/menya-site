@@ -1,22 +1,22 @@
 /* ==========================================================
    새 디자인 색 (2027-01-02) — ui2027.css 다음에 불러옴
-   노란기 뺀 아이보리 바탕, 깊은 빨강, 대시보드 위는 나무색, 아래는 이어지는 진한 나무색, 오른쪽 위 판화 그림(next/ramen.svg 돈코츠라멘 · ramen2.svg 토리파이탄 · ramen3.webp 마제소바 · ramen4.webp 화산라멘, 대시보드를 열 때마다 번갈아)
+   노란기 뺀 아이보리 바탕, 깊은 빨강, 대시보드 위는 나무 살 벽에 걸린 麺屋祭 간판(next/sign.webp, 휴대폰은 나무 살만), 아래는 진한 나무색
    ========================================================== */
-:root{--k-img:url(/next/ramen.svg);--k-w:264px;--brand:#b01f24;--brand-d:#8f171c;--n-bg:#f9f7f5;--n-pop:#fff;--n-ink:#24150d;--n-sub:#68584f;--n-line:#e7e0da;--n-soft:#f1ebe6;--n-soft2:#e6ddd6;--n-card:#f5f0ec;--n-desk:#f3efed;--n-edge:#e0d6cf;--n-head:#f8f5f2;--n-red:#b01f24;
+:root{--brand:#b01f24;--brand-d:#8f171c;--n-bg:#f9f7f5;--n-pop:#fff;--n-ink:#24150d;--n-sub:#68584f;--n-line:#e7e0da;--n-soft:#f1ebe6;--n-soft2:#e6ddd6;--n-card:#f5f0ec;--n-desk:#f3efed;--n-edge:#e0d6cf;--n-head:#f8f5f2;--n-red:#b01f24;
   --k-foot:#2f1b10;--k-num:#ffcf7d;--k-link:#fff;
-  --k-band:radial-gradient(760px 300px at 84% 30%,rgba(255,175,95,.13),transparent 78%),linear-gradient(100deg,#2f1b10,#47291a 55%,#5b3620);--k-pat:var(--k-img) right max(56px,calc(50vw - 690px)) top 5px/var(--k-w) auto no-repeat}
-html[data-bowl="2"]{--k-img:url(/next/ramen2.svg)}
-html[data-bowl="3"]{--k-img:url(/next/ramen3.webp);--k-w:292px}
-html[data-bowl="4"]{--k-img:url(/next/ramen4.webp);--k-w:212px}
+  --k-pos:right calc(max(48px,50vw - 672px) - 320px) top 0/1136px 311px;--k-fade:90deg,#2f1b10 3%,rgba(47,27,16,.72) 15%,transparent 31%;
+  --k-band:linear-gradient(var(--k-fade)) var(--k-pos) no-repeat,url(/next/sign.webp) var(--k-pos) no-repeat,#2f1b10}
+@media(min-width:1985px){:root{--k-fade:90deg,#2f1b10 3%,rgba(47,27,16,.72) 15%,transparent 31%,transparent 74%,#2f1b10 99%}}
+@media(max-width:1000px){:root{--k-pos:right -225px top 0/900px 246px;--k-band:linear-gradient(transparent 190px,#2f1b10 244px),linear-gradient(var(--k-fade)) var(--k-pos) no-repeat,url(/next/sign.webp) var(--k-pos) no-repeat,#2f1b10}}
+@media(max-width:860px){:root{--k-pos:right 0 top 0/1290px 353px;--k-band:linear-gradient(var(--k-fade)) var(--k-pos) no-repeat,url(/next/sign.webp) var(--k-pos) no-repeat,#2f1b10;--k-fade:90deg,#2f1b10 72%,rgba(47,27,16,.8) 82%,rgba(47,27,16,.25)}}
 #app .wrap{overflow-x:clip}
 /* 대시보드 윗부분 띠 (자료를 받는 동안의 빈 화면도 같은 자리) */
 #main:has(>.dash-sec),#main:has(>.d27-load){position:relative;isolation:isolate}
 #main>.page-hero.d27{margin-bottom:10px}
 .d27-load{position:relative}
-#main>.page-hero.d27::before,#main>.page-hero.d27::after,.d27-load::before,.d27-load::after{content:"";position:absolute;z-index:-1;left:calc(50% - 50vw);right:calc(50% - 50vw);top:-46px;pointer-events:none}
-#main>.page-hero.d27::before,#main>.page-hero.d27::after{bottom:-138px}.d27-load::before,.d27-load::after{height:311px}
+#main>.page-hero.d27::before,.d27-load::before{content:"";position:absolute;z-index:-1;left:calc(50% - 50vw);right:calc(50% - 50vw);top:-46px;pointer-events:none}
+#main>.page-hero.d27::before{bottom:-138px}.d27-load::before{height:311px}
 #main>.page-hero.d27::before,.d27-load::before{background:var(--k-band)}
-#main>.page-hero.d27::after,.d27-load::after{background:var(--k-pat)}
 #main .d27 .eyebrow,.ld-d{color:rgba(255,255,255,.82)}#main .d27 h1,.ld-h{color:#fff8ef}.d27-sub,.ld-p{color:rgba(255,255,255,.88)}.d27-sub em{color:var(--k-num)}.d27-sub :is(button,a){color:var(--k-link)}.d27-sub :is(button,a):hover{color:var(--k-num)}.d27-sub :is(button,a):focus-visible{outline-color:#fff}
 #app:has(#main>:is(.dash-sec,.d27-load)) .top{border-bottom-color:transparent}
 .sv-st,.sv-wait>div{border:1px solid transparent;box-shadow:0 10px 30px rgba(50,28,20,.12)}.ld-s b{background:#fff}
@@ -34,6 +34,4 @@ html[data-bowl="4"]{--k-img:url(/next/ramen4.webp);--k-w:212px}
 .page-footer .d27-ch span{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1.5px solid #7a5b45;transition:background .18s,border-color .18s}
 .page-footer .d27-ch svg{width:23px;height:23px;fill:#f5e2c8;stroke:none}.page-footer .d27-ch b{font-size:12.5px;font-weight:500}.page-footer .d27-ch i{display:none}
 .page-footer .d27-ch a:hover{transform:none;box-shadow:none;color:#fff}.page-footer .d27-ch a:hover span{background:#b01f24;border-color:#b01f24}.page-footer .d27-ch a:hover svg{transform:none;fill:#fff}.page-footer .d27-ch a:focus-visible{outline-color:#fff;outline-offset:5px}
-@media(max-width:860px){#app #main:has(>.dash-sec)>.page-footer{flex-wrap:wrap;padding:28px 0 84px}#app #main:has(>.dash-sec)>.page-footer::after{flex:1;padding:0;border:0;font-size:10.5px}.page-footer .d27-ch{order:3;width:100%;margin:10px 0 0;gap:0}.page-footer .d27-ch a{flex:1}.d27-load::before,.d27-load::after{height:330px}}
-@media(max-width:1000px){:root{--k-pat:var(--k-img) right 22px top 12px/calc(var(--k-w)*.8) auto no-repeat}}
-@media(max-width:640px){:root{--k-pat:var(--k-img) right -50px top 40px/calc(var(--k-w)*.83) auto no-repeat}#main>.page-hero.d27::after,.d27-load::after{opacity:.3}}
+@media(max-width:860px){#app #main:has(>.dash-sec)>.page-footer{flex-wrap:wrap;padding:28px 0 84px}#app #main:has(>.dash-sec)>.page-footer::after{flex:1;padding:0;border:0;font-size:10.5px}.page-footer .d27-ch{order:3;width:100%;margin:10px 0 0;gap:0}.page-footer .d27-ch a{flex:1}.d27-load::before{height:330px}}
