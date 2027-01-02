@@ -336,3 +336,11 @@ html.mm-role-staff #main>#nt-dash-sec.dash-sec{grid-column:1/-1}
 /* 매출 카드: 네이버 플레이스 */
 .sv-h a+a.sv-pl{margin-left:-2px;gap:5px;text-decoration:none}.sv-pl svg{width:14px;height:14px;fill:var(--n-red)}
 @media(max-width:560px){.sv-pl{padding:0!important;width:32px;justify-content:center}.sv-pl span{display:none}.sv-h{gap:7px}.sv-h .sv-seg button{padding:0 8px}.sv-h a:not(.sv-pl){padding:0 9px}.sv-h h2{white-space:nowrap}}
+/* 2027-01-02 상단 여유: 글자 사이와 줄 사이를 넓힘 (받는 동안 보이는 빈 화면 .ld-*도 같은 자리) */
+#app .top{letter-spacing:-.005em}#app .top #tn-brand{letter-spacing:-.025em}
+#app #main:has(>.dash-sec),#app #main:has(>.d27-load){padding-top:46px}
+#main .d27 .eyebrow,.ld-d{letter-spacing:0;font-size:15px;line-height:1.5}
+#main .d27 h1,.ld-h{margin:12px 0 0;font-size:clamp(27px,2.7vw,38px);line-height:1.32;letter-spacing:-.018em;word-spacing:.04em}
+.d27-sub,.ld-p{margin-top:14px;letter-spacing:-.005em}.d27-sub button{margin-left:20px}
+#main>.page-hero.d27{margin-bottom:12px}.ld-p{margin-bottom:32px}
+@media(max-width:860px){#app #main:has(>.dash-sec),#app #main:has(>.d27-load){padding-top:28px}#main .d27 h1,.ld-h{margin-top:8px}.d27-sub,.ld-p{margin-top:10px}.d27-sub button{margin-left:0}#main>.page-hero.d27{margin-bottom:6px}}
