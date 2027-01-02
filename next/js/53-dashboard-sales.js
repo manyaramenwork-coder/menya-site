@@ -29,7 +29,7 @@
   const prevYm = ym => { let y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1; if (!m) { m = 12; y--; } return y + '-' + String(m).padStart(2, '0'); };
   const dow = d => '일월화수목금토'[new Date(d + 'T00:00:00').getDay()];
   const can = () => !window.mmCan || mmCan('sales');
-  const PLACE = { sv: 'https://naver.me/xExWvsyT', bd: '' };      // 네이버 플레이스 주소. 불당점은 주소를 받으면 넣기 (비어 있으면 버튼 안 나옴)
+  const PLACE = { sv: 'https://naver.me/xExWvsyT', bd: 'https://map.naver.com/p/entry/place/3733868962' };      // 네이버 플레이스 (불당점 번호는 store_naver에 저장된 것)
   const STORES = [['sv', '쌍용본점', /쌍용/, 1], ['bd', '불당점', /불당/, 79]];
   const addDay = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
   const inMon = (d, ym) => d.slice(0, 7) === ym;
