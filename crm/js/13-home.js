@@ -191,7 +191,6 @@ function renderHome(){
     <div class="hm-col">
       <div class="hcard area-card">
         <div class="hc-hd"><h3>상권분석</h3><span class="muted">주소로 상담 위치를 찾아 상권 보고서를 만들어요.</span></div>
-        <div class="hm-tabs">${SBIZ.map(([k, l]) => `<button type="button" data-tab="${k}" class="${k === 'report' ? 'on' : ''}">${l}</button>`).join('')}</div>
         <form class="hm-search" id="hm-search"><div class="in">${ico('search', 18)}<input type="search" id="hm-q" placeholder="상담 위치 주소 또는 매장 이름 (예: 청주시 서원구 개신동)" value="${esc(place ? place.label || '' : '')}" autocomplete="off"></div>
           <div class="seg" id="hm-rad">${[300, 500, 1000].map(r => `<button type="button" data-r="${r}" class="${RP.r === r ? 'on' : ''}">${r >= 1000 ? '1km' : r + 'm'}</button>`).join('')}</div>
           <button class="btn pri" type="submit">${ico('plan', 16)} 분석하기</button></form>
@@ -221,12 +220,10 @@ $('home-body').addEventListener('click', e => {
   const g = e.target.closest('[data-go]'); if (g) { go(g.dataset.go); return; }
   const t = e.target.closest('#hm-tab button[data-t]'); if (t) { HM.tab = t.dataset.t; renderHome(); return; }
   const r = e.target.closest('#hm-rad button[data-r]'); if (r) { RP.r = +r.dataset.r; document.querySelectorAll('#hm-rad button').forEach(x => x.classList.toggle('on', x === r)); if (typeof rpRad === 'function') rpRad(); return; }
-  const tab = e.target.closest('.hm-tabs button[data-tab]'); if (tab) { AR.tab = tab.dataset.tab; try { localStorage.setItem('crm-area-tab', AR.tab); } catch (e2) {} go('area'); }
 });
 $('home-body').addEventListener('submit', e => {
   if (e.target.id !== 'hm-search') return; e.preventDefault();
   const q = $('hm-q').value.trim();
-  AR.tab = 'report'; try { localStorage.setItem('crm-area-tab', 'report'); } catch (e2) {}
   go('area');
   if (q && (!RP.place || q !== RP.place.label)) { $('rp-q').value = q; const sb = $('rp-search'); if (sb) setTimeout(() => sb.click(), 50); }
 });
