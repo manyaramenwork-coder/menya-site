@@ -52,17 +52,18 @@
     return hi.replace('2027년', new Date(Date.now() + 9 * 3600e3).getUTCFullYear() + '년').replace(/\{n\}(\??)/, (_, q) => `<span>${typeof greetName === 'function' ? greetName() : ''}${q}</span>`);
   }
 
-  /* ---------- 브랜드 채널 바로가기: 대시보드 맨 아래 한 줄 ----------
+  /* ---------- 브랜드 채널 바로가기: 대시보드 하단 오른쪽 (next/css/skin.css) ----------
      주소·권한은 왼쪽 메뉴(#side)의 '브랜드 채널'을 그대로 읽음 → 메뉴에 없는 등급에는 안 나옴 */
-  const CH = { '홈페이지': '<path d="M10 11h44a3 3 0 013 3v34a3 3 0 01-3 3H10a3 3 0 01-3-3V14a3 3 0 013-3z" fill="var(--a-soft)"/><path d="M7 22v-8a3 3 0 013-3h44a3 3 0 013 3v8z" fill="var(--a-red)"/><path d="M14 29h17v14H14zM37 30h12M37 36h8" fill="#fff"/><g fill="#fff" stroke="none"><circle cx="14" cy="16.500" r="1.900"/><circle cx="20" cy="16.500" r="1.900"/><circle cx="26" cy="16.500" r="1.900"/></g><path d="M40 39l15 6-6.500 2.500L46 54z" fill="#fff"/>',
-    '블로그': '<path d="M12 8h31a3 3 0 013 3v42a3 3 0 01-3 3H12a3 3 0 01-3-3V11a3 3 0 013-3z" fill="var(--a-soft)"/><path d="M16 15h14v10H16z" fill="#fff"/><path d="M16 32h19M16 39h13M16 46h9" fill="none"/><path d="M51 19l7 7-20 20-9 2 2-9z" fill="var(--a-red)"/><path d="M46 24l7 7" fill="none"/>',
-    '인스타그램': '<path d="M15 7h33a3 3 0 013 3v43a3 3 0 01-3 3H15a3 3 0 01-3-3V10a3 3 0 013-3z" fill="#fff"/><path d="M18 13h27v27H18z" fill="var(--a-soft)"/><circle cx="26" cy="21" r="3.500" fill="var(--a-red)"/><path d="M18 37l8-8 6 6 6-8 7 8v5H18z" fill="#fff"/><path d="M47 60c-8-5.500-12-9.500-12-14a6 6 0 0112-2 6 6 0 0112 2c0 4.500-4 8.500-12 14z" fill="var(--a-red)"/>',
-    '유튜브': '<path d="M9 10h46a3 3 0 013 3v32a3 3 0 01-3 3H9a3 3 0 01-3-3V13a3 3 0 013-3z" fill="var(--a-soft)"/><path d="M6 39h52v6a3 3 0 01-3 3H9a3 3 0 01-3-3z" fill="#fff"/><circle cx="32" cy="24.500" r="9.500" fill="var(--a-red)"/><path d="M29.500 20.300l6.500 4.200-6.500 4.200z" fill="#fff" stroke-width="1.500"/><path d="M13 43.500h20M39 43.500h12M24 56h16M32 48v8" fill="none"/>' };
+  const CH = { '홈페이지': '<path opacity=".5" d="M14 30v20a4 4 0 004 4h28a4 4 0 004-4V30L32 15z"/><path d="M30 9.600a3.200 3.200 0 014 0l20.500 16.800a3 3 0 01-3.800 4.600L32 15.800 13.300 31a3 3 0 01-3.800-4.600z"/><path d="M26 54V42a6 6 0 0112 0v12z"/>',
+    '블로그': '<path opacity=".5" d="M14 12h26a6 6 0 016 6v30a6 6 0 01-6 6H14a6 6 0 01-6-6V18a6 6 0 016-6z"/><rect x="16" y="22" width="18" height="4.500" rx="2.250"/><rect x="16" y="32" width="11" height="4.500" rx="2.250"/><path d="M50.500 17.500a5 5 0 017 7L37 45l-9.500 2.500L30 38z"/>',
+    '인스타그램': '<path opacity=".5" d="M18 8h30a8 8 0 018 8v22a8 8 0 01-8 8h-2V26a8 8 0 00-8-8H10v-2a8 8 0 018-8z"/><path fill-rule="evenodd" d="M14 20h24a6 6 0 016 6v24a6 6 0 01-6 6H14a6 6 0 01-6-6V26a6 6 0 016-6zm4 7a4 4 0 100 8 4 4 0 000-8zm-6 22.500h28L30 35 21.500 44.500 17.500 41z"/>',
+    '유튜브': '<circle opacity=".5" cx="32" cy="32" r="24"/><path d="M26 22.500a2.500 2.500 0 013.800-2.100l14.500 9.300a2.700 2.700 0 010 4.600l-14.500 9.300A2.500 2.500 0 0126 41.500z"/>' };
   function channels(){
+    const foot = main.querySelector(':scope > .page-footer'); if (!foot) return;
     const cat = [...document.querySelectorAll('#side .nav-items > .cat')].find(c => /^\s*브랜드 채널/.test(c.textContent)), sub = cat && cat.nextElementSibling;
     const L = sub && sub.classList.contains('sub') ? [...sub.querySelectorAll('a[href]')].filter(a => !a.textContent.includes('플레이스')) : [];   // 플레이스는 매출 카드에 있음
-    let nav = main.querySelector(':scope > .d27-ch'); if (!L.length) { if (nav) nav.remove(); return; }
-    if (!nav) { nav = document.createElement('nav'); nav.className = 'd27-ch'; nav.setAttribute('aria-label', '브랜드 채널'); main.appendChild(nav); }
+    let nav = foot.querySelector('.d27-ch'); if (!L.length) { if (nav) nav.remove(); return; }
+    if (!nav) { nav = document.createElement('nav'); nav.className = 'd27-ch'; nav.setAttribute('aria-label', '브랜드 채널'); foot.appendChild(nav); }
     setHtml(nav, L.map(a => { const t = a.textContent.replace(/[↗\s]+$/, '').trim(), k = Object.keys(CH).find(x => t.includes(x));
       return `<a href="${a.getAttribute('href')}" target="_blank" rel="noopener" title="${t} (새 창)"><span><svg viewBox="0 0 64 64" aria-hidden="true">${CH[k] || CH['홈페이지']}</svg></span><b>${k || t}</b><i aria-hidden="true">↗</i></a>`; }).join(''));
   }
