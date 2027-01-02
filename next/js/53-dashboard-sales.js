@@ -132,7 +132,11 @@
   // 매출 데이터: dash_sales = sales_data와 같은 계산으로 직영점 최근 14개월만 (2027-01-02, 전체를 받으면 2초 넘게 걸림). 30분 지나면 다시 받음
   // 배달: delivery_data (월별 막대 때문에 1년 전 같은 달 1일 ~ 오늘). 배달 매출 화면에서 저장하면 DV_DASH_AT=0 이 되어 다시 받음
   let SV_AT = 0, SV_DV = {}, SVS = { stores: [], rows: [] }; window.DV_DASH_AT = 0;
-  async function svLoad(){
+  // 대시보드에 들어가는 순간 다른 자료와 같이 받기 시작 (71번 파일이 부름). 관리자만 — 다른 등급은 권한을 확인한 뒤에 받음. 받는 중이면 새로 받지 않고 같이 기다림
+  let svP = null;
+  const svLoad = () => svP || (svP = svFetch().finally(() => { svP = null; }));
+  window.svWarm = () => { const u = typeof SESSION !== 'undefined' && SESSION && SESSION.user; if (window.SB && u && u.role === 'admin') svLoad().catch(() => {}); };
+  async function svFetch(){
     const today = kst();
     const dvP = (window.DV_DASH_AT && Date.now() - window.DV_DASH_AT < 30 * 60e3) ? null
       : Promise.all(STORES.map(x => window.SB.rpc('delivery_data', { p_store: x[3], p_from: (+today.slice(0, 4) - 1) + today.slice(4, 7) + '-01', p_to: today })
@@ -172,7 +176,7 @@
       const main = document.getElementById('main');
       if (!main || !can() || document.getElementById('sv-dash-sec')) return r;
       const s = document.createElement('section'); s.className = 'dash-sec'; s.id = 'sv-dash-sec';
-      s.innerHTML = secHead('1', '직영점 매출', null, '') + '<div class="sv-box"><div class="sv-empty">불러오는 중...</div></div>';
+      s.innerHTML = secHead('1', '직영점 매출', null, '') + '<div class="sv-box"><div class="sv-two sv-wait" role="status" aria-label="매출을 불러오는 중">' + STORES.map(x => `<div><strong>${x[1]}</strong><i></i><i></i><i></i></div>`).join('') + '</div></div>';
       const first = main.querySelector('.dash-sec');
       if (first) first.before(s); else (main.querySelector('.page-hero') || main.firstChild).after(s);
       svPlace();
