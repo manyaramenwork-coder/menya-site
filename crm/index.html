@@ -156,16 +156,9 @@
 
     <!-- 영업기획: 상권분석 (소상공인365 오픈API iFrame) -->
     <section id="sec-area" class="sec" hidden>
-      <div class="sec-hd"><h1>상권분석 <small>소상공인365</small></h1><a class="btn ar-open" id="ar-open" href="#" target="_blank" rel="noopener" hidden>새 창으로 열기</a></div>
-      <p class="muted" id="ar-desc"></p>
-      <div class="chips" id="ar-tabs" role="tablist" aria-label="분석 종류"></div>
-      <details class="box ar-keys" id="ar-keys" hidden>
-        <summary>365 인증키 설정 (관리자)</summary>
-        <p class="muted" style="margin:8px 0 0">소상공인365 마이페이지 → 오픈 API 신청현황에서 API명을 누르면 인증키가 보여요. 키는 영업관리 데이터베이스에만 저장되고 GitHub 코드에는 남지 않아요. 비워 두면 그 탭은 '인증키 없음'으로 표시돼요.</p>
-        <div class="grid" id="ar-key-fields"></div>
-        <button class="btn pri" id="ar-key-save">저장</button>
-      </details>
-      <div id="ar-report" hidden>
+      <div class="sec-hd"><h1>상권분석</h1></div>
+      <p class="muted" id="ar-desc">예비점주 입점 상담용 — 주소로 상담 위치를 고르고 분석하기를 누르면, 배후 인구·경쟁점·개업·폐업·업종 구성을 보고서로 만들어요.</p>
+      <div id="ar-report">
         <div class="rp-bar">
           <div class="rp-find"><input type="search" id="rp-q" placeholder="상담 위치 주소 입력 (예: 천안시 불당25로 176, 불당동 1497) 또는 매장 이름" aria-label="위치 찾기" autocomplete="off"><div class="rp-sug" id="rp-sug" hidden></div></div>
           <div class="seg" role="group" aria-label="반경" id="rp-rad"><button data-r="300">300m</button><button data-r="500" class="on">500m</button><button data-r="1000">1km</button></div>
@@ -178,7 +171,6 @@
         <div class="ar-frame" id="rp-map"></div>
         <div id="rp-body" hidden></div>
       </div>
-      <div class="ar-frame" id="ar-frame"></div>
     </section>
 
     <!-- 영업기획: 정보공개서 분석 -->
@@ -288,17 +280,24 @@
 <script src="js/01-core.js?v=20261123"></script>
 <script src="js/02-login-stats.js?v=20261123"></script>
 <script src="js/03-list-board.js?v=20261123"></script>
-<script src="js/04-nav.js?v=20261126"></script>
-<script src="js/05-area-365.js?v=20261123"></script>
-<script src="js/06-area-report.js?v=20261123"></script>
+<script src="js/04-nav.js?v=20270102"></script>
+<script src="js/05-area.js?v=20270102"></script>
+<script src="js/06a-report-calc.js?v=20270102"></script>
+<script src="js/06b-report-map.js?v=20270102"></script>
 <script src="js/07-script.js?v=20261123"></script>
 <script src="js/08-plan.js?v=20261126"></script>
-<script src="js/09-target.js?v=20261203"></script>
+<script src="js/09-target.js?v=20270102"></script>
 <script src="js/10-ingest.js?v=20261123"></script>
 <script src="js/11-fav-log.js?v=20261123"></script>
 <script src="js/12-inbox-comm-listing.js?v=20261123"></script>
 <script src="js/13-detail.js?v=20261123"></script>
-<script src="js/13-home.js?v=20261126"></script>
+<script src="js/13-home.js?v=20270102"></script>
+<script src="js/16-market-base.js?v=20270102"></script>
+<script src="js/16-market-trend.js?v=20270102"></script>
+<script src="js/16-market-near.js?v=20270102"></script>
+<script src="js/16-market-cost.js?v=20270102"></script>
+<script src="js/16-market-comp.js?v=20270102"></script>
+<script src="js/16-market-nav.js?v=20270102"></script>
 <script src="js/14-add-boot.js?v=20261127c"></script>
 <script src="js/15-flowpop.js?v=20261203f"></script>
 </body>
