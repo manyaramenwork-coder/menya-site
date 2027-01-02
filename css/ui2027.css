@@ -131,7 +131,7 @@ body,#app,#app .wrap,#app .main{background:var(--n-bg)}
 #app #main:has(>.dash-sec){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:44px 56px;align-content:start;align-items:start;padding-top:32px;padding-bottom:60px;color:var(--n-ink);font-family:var(--n-font);font-size:15px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 #main:has(>.dash-sec)>*{grid-column:1/-1;margin:0;min-width:0}
 #main:has(>.dash-sec)>.dash-sec{grid-column:auto}
-#main:has(>.dash-sec)>.crumb,#main:has(>.dash-sec)>.page-footer,#main:has(>.dash-sec)>.data-note{display:none}
+#main:has(>.dash-sec)>.crumb,#main:has(>.dash-sec)>.data-note{display:none}
 #main>#sv-dash-sec.dash-sec{grid-column:1/-1}
 html.mm-role-staff #main>#nt-dash-sec.dash-sec{grid-column:1/-1}
 #main>.page-hero.d27{min-height:0;padding:0;margin:0 0 -12px;background:none;border:0;border-radius:0;box-shadow:none;overflow:visible;display:block}
@@ -142,7 +142,6 @@ html.mm-role-staff #main>#nt-dash-sec.dash-sec{grid-column:1/-1}
 /* 인사말 아래 한 줄 */
 .d27-sub{margin-top:8px;font-size:18px;line-height:1.5;font-weight:500;color:var(--n-sub)}.d27-sub em{font-style:normal;font-weight:700;color:var(--n-red)}
 /* 붓글씨 로고: 대시보드 맨 아래 작게 */
-#main:has(>.dash-sec)::after{content:"";grid-column:1/-1;order:9;height:34px;margin-top:22px;background:url('/logo_dark.png') center/contain no-repeat;opacity:.55}
 /* 칸 제목 */
 #main>.dash-sec>.sec-head{display:flex;align-items:baseline;gap:10px;margin:0 0 10px;padding:0;border:0}
 #main>.dash-sec>.sec-head h2{margin:0;font-size:20px;line-height:1.4;font-weight:650;letter-spacing:-.03em;color:var(--n-ink)}
@@ -305,3 +304,35 @@ html.mm-role-staff #main>#nt-dash-sec.dash-sec{grid-column:1/-1}
 .sv-wait>div{box-sizing:border-box;min-height:328px;padding:26px 24px 24px;display:flex;flex-direction:column;gap:12px;background:#fff;border:1px solid var(--n-edge);border-top:4px solid var(--n-red);border-radius:20px}.sv-wait strong{font-size:20px;font-weight:650;color:var(--n-ink)}
 .sv-wait i{display:block;border-radius:10px;background:var(--n-soft);animation:ldp 1s ease-in-out infinite alternate}.sv-wait i:nth-of-type(1){flex:1}.sv-wait i:nth-of-type(2){width:45%;height:34px}.sv-wait i:nth-of-type(3){height:60px}
 @media(prefers-reduced-motion:reduce){.sv-wait i{animation:none}}
+/* 인사말 아래 발주 바로가기 링크 */
+.d27-sub button{display:inline-block;margin:0 0 0 14px;padding:0;line-height:1.35;border:0;border-bottom:1.5px solid currentColor;background:none;font:inherit;font-weight:650;letter-spacing:inherit;color:var(--n-red);cursor:pointer;white-space:nowrap}.d27-sub button:hover{color:#8f171c}.d27-sub button:focus-visible{outline:2px solid var(--n-ink);outline-offset:3px}
+/* 펼침 메뉴 (PC): 반투명 유리 + 세로 구분선. 뒤 글자가 비쳐 읽기 어렵지 않게 많이 흐림 */
+#app .top:has(>.tn-mega:not([hidden]))::after{content:"";position:fixed;inset:72px 0 0;background:rgba(241,236,228,.35);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);pointer-events:none;animation:tnv .18s ease-out}@keyframes tnv{from{opacity:0}}
+.tn-mega{z-index:1;left:12px;right:12px;padding:26px 36px 30px;border:1px solid rgba(255,255,255,.75);border-top:0;border-radius:0 0 24px 24px;background:rgba(252,249,245,.72);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);box-shadow:0 24px 50px rgba(70,50,30,.18)}
+.tn-all{gap:0;max-width:none}.tn-all section{gap:1px;padding:0 14px}.tn-all section+section{border-left:1px solid rgba(90,70,50,.17)}.tn-all section:first-child{padding-left:0}.tn-all section:last-child{padding-right:0}
+.tn-all h3{margin:0 0 8px;padding:0 10px;border:0;font-size:19px;font-weight:700}.tn-all .hot h3{color:var(--n-red)}.tn-all h4{margin:14px 0 2px;padding:0 10px;color:#5c524b}.tn-all h3+h4{margin-top:0}
+#app .top .tn-mega :is(button,a){min-height:37px;padding:6px 10px;background:none;font-size:15.5px;font-weight:550}#app .top .tn-mega :is(button,a):hover{background:rgba(198,36,41,.1);color:#9d1a1f}
+#app .top .tn-mega button.on,#app .top .tn-mega button.on:hover{background:rgba(198,36,41,.13);color:#9d1a1f;font-weight:700}.tn-mega button.on i{color:var(--n-red)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.tn-mega{background:#fcf9f5}}
+@media(prefers-reduced-transparency:reduce){.tn-mega{background:#fcf9f5}}
+@media(max-width:1280px){.tn-mega{padding-left:16px;padding-right:16px}.tn-all section{padding:0 7px}#app .top .tn-mega :is(button,a){font-size:15px;padding:6px 8px}.tn-all :is(h3,h4){padding-left:8px}}
+@media(min-width:1857px){.tn-mega{left:calc((100vw - 1760px)/2 + 12px);right:calc((100vw - 1760px)/2 + 12px);padding-left:36px!important;padding-right:36px!important}}
+@media(max-width:860px){.d27-sub span:has(>button){display:block;margin-top:6px}.d27-sub button{margin:0 18px 0 0;padding:5px 0 2px}}
+/* 맨 아래 왼쪽: 로고 + 회사 문구 (모든 화면) */
+#app #main>.page-footer{grid-column:1/-1;order:9;display:flex;align-items:center;justify-content:flex-start;gap:18px;margin:34px 0 0;padding:22px 0 6px;border:0;border-top:1px solid var(--n-edge);background:none;font-family:var(--n-font);color:var(--n-sub)}
+#app #main>.page-footer>span{display:none}
+#app #main>.page-footer::before{content:"";flex:none;width:106px;height:36px;background:url('/logo_dark.png') left center/contain no-repeat;opacity:.8}
+#app #main>.page-footer::after{content:"MENYAMATSURI · INTERNAL WORKSPACE\A© MENYAMATSURI COMPANY";white-space:pre-line;padding-left:18px;border-left:1px solid #d3c7ba;font-size:12px;line-height:1.65;font-weight:500;letter-spacing:.06em;color:#6f645b}
+@media(max-width:480px){#app #main>.page-footer{gap:13px;margin-top:24px}#app #main>.page-footer::before{width:88px;height:30px}#app #main>.page-footer::after{padding-left:13px;font-size:10.5px;letter-spacing:.03em}}
+/* 브랜드 채널 바로가기: 인사말 오른쪽. 아래 그림 버튼(.d27-t)과 같은 선·색 */
+#main>.page-hero.d27{position:relative}
+.d27-ch{position:absolute;right:0;bottom:0;display:flex;gap:10px}
+.d27-ch a{--a-red:#c62429;--a-soft:#f6e3d3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:96px;height:92px;box-sizing:border-box;border-radius:18px;background:#fff;border:1px solid var(--n-edge);box-shadow:0 1px 2px rgba(70,50,30,.05),0 6px 18px rgba(70,50,30,.05);font-size:14px;font-weight:650;line-height:1.35;color:var(--n-ink);text-decoration:none;white-space:nowrap;transition:transform .2s,box-shadow .2s}
+.d27-ch span{display:block;line-height:0}.d27-ch svg{width:48px;height:48px;fill:#fff;stroke:currentColor;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;overflow:visible;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.d27-ch a:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(70,50,30,.13)}.d27-ch a:hover svg{transform:scale(1.1) rotate(-4deg)}.d27-ch a:focus-visible{outline:2px solid var(--n-ink);outline-offset:2px}
+@media(max-width:1180px){.d27-ch{position:static;margin-top:16px}}
+@media(max-width:560px){.d27-ch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.d27-ch a{width:auto;height:84px;border-radius:15px;font-size:12.5px}.d27-ch svg{width:42px;height:42px}}
+@media(prefers-reduced-motion:reduce){.d27-ch a,.d27-ch svg{transition:none}}
+/* 매출 카드: 네이버 플레이스 */
+.sv-h a+a.sv-pl{margin-left:-2px;gap:5px;text-decoration:none}.sv-pl svg{width:14px;height:14px;fill:var(--n-red)}
+@media(max-width:560px){.sv-pl{padding:0!important;width:32px;justify-content:center}.sv-pl span{display:none}.sv-h{gap:7px}.sv-h .sv-seg button{padding:0 8px}.sv-h a:not(.sv-pl){padding:0 9px}.sv-h h2{white-space:nowrap}}
