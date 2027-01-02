@@ -305,7 +305,7 @@ html.mm-role-staff #main>#nt-dash-sec.dash-sec{grid-column:1/-1}
 .sv-wait i{display:block;border-radius:10px;background:var(--n-soft);animation:ldp 1s ease-in-out infinite alternate}.sv-wait i:nth-of-type(1){flex:1}.sv-wait i:nth-of-type(2){width:45%;height:34px}.sv-wait i:nth-of-type(3){height:60px}
 @media(prefers-reduced-motion:reduce){.sv-wait i{animation:none}}
 /* 인사말 아래 발주 바로가기 링크 */
-.d27-sub button{display:inline-block;margin:0 0 0 14px;padding:0;line-height:1.35;border:0;border-bottom:1.5px solid currentColor;background:none;font:inherit;font-weight:650;letter-spacing:inherit;color:var(--n-red);cursor:pointer;white-space:nowrap}.d27-sub button:hover{color:#8f171c}.d27-sub button:focus-visible{outline:2px solid var(--n-ink);outline-offset:3px}
+.d27-sub :is(button,a){display:inline-block;margin:0 0 0 14px;padding:0;line-height:1.35;border:0;border-bottom:1.5px solid currentColor;background:none;font:inherit;font-weight:650;letter-spacing:inherit;color:var(--n-red);cursor:pointer;white-space:nowrap;text-decoration:none}.d27-sub :is(button,a):hover{color:#8f171c}.d27-sub :is(button,a):focus-visible{outline:2px solid var(--n-ink);outline-offset:3px}
 /* 펼침 메뉴 (PC): 반투명 유리 + 세로 구분선. 뒤 글자가 비쳐 읽기 어렵지 않게 많이 흐림 */
 #app .top:has(>.tn-mega:not([hidden]))::after{content:"";position:fixed;inset:72px 0 0;background:rgba(241,236,228,.35);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);pointer-events:none;animation:tnv .18s ease-out}@keyframes tnv{from{opacity:0}}
 .tn-mega{z-index:1;left:12px;right:12px;padding:26px 36px 30px;border:1px solid rgba(255,255,255,.75);border-top:0;border-radius:0 0 24px 24px;background:rgba(252,249,245,.72);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);box-shadow:0 24px 50px rgba(70,50,30,.18)}
@@ -317,7 +317,7 @@ html.mm-role-staff #main>#nt-dash-sec.dash-sec{grid-column:1/-1}
 @media(prefers-reduced-transparency:reduce){.tn-mega{background:#fcf9f5}}
 @media(max-width:1280px){.tn-mega{padding-left:16px;padding-right:16px}.tn-all section{padding:0 7px}#app .top .tn-mega :is(button,a){font-size:15px;padding:6px 8px}.tn-all :is(h3,h4){padding-left:8px}}
 @media(min-width:1857px){.tn-mega{left:calc((100vw - 1760px)/2 + 12px);right:calc((100vw - 1760px)/2 + 12px);padding-left:36px!important;padding-right:36px!important}}
-@media(max-width:860px){.d27-sub span:has(>button){display:block;margin-top:6px}.d27-sub button{margin:0 18px 0 0;padding:5px 0 2px}}
+@media(max-width:860px){.d27-sub span:has(>:is(button,a)){display:block;margin-top:6px}.d27-sub :is(button,a){margin:0 18px 0 0;padding:5px 0 2px}}
 /* 맨 아래 왼쪽: 로고 + 회사 문구 (모든 화면) */
 #app #main>.page-footer{grid-column:1/-1;order:9;display:flex;align-items:center;justify-content:flex-start;gap:18px;margin:34px 0 0;padding:22px 0 6px;border:0;border-top:1px solid var(--n-edge);background:none;font-family:var(--n-font);color:var(--n-sub)}
 #app #main>.page-footer>span{display:none}
@@ -341,9 +341,9 @@ html.mm-role-staff #main>#nt-dash-sec.dash-sec{grid-column:1/-1}
 #app #main:has(>.dash-sec),#app #main:has(>.d27-load){padding-top:46px}
 #main .d27 .eyebrow,.ld-d{letter-spacing:0;font-size:15px;line-height:1.5}
 #main .d27 h1,.ld-h{margin:12px 0 0;font-size:clamp(27px,2.7vw,38px);line-height:1.32;letter-spacing:-.018em;word-spacing:.04em}
-.d27-sub,.ld-p{margin-top:14px;letter-spacing:-.005em}.d27-sub button{margin-left:20px}
+.d27-sub,.ld-p{margin-top:14px;letter-spacing:-.005em}.d27-sub :is(button,a){margin-left:20px}
 #main>.page-hero.d27{margin-bottom:12px}.ld-p{margin-bottom:32px}
-@media(max-width:860px){#app #main:has(>.dash-sec),#app #main:has(>.d27-load){padding-top:28px}#main .d27 h1,.ld-h{margin-top:8px}.d27-sub,.ld-p{margin-top:10px}.d27-sub button{margin-left:0}#main>.page-hero.d27{margin-bottom:6px}}
+@media(max-width:860px){#app #main:has(>.dash-sec),#app #main:has(>.d27-load){padding-top:28px}#main .d27 h1,.ld-h{margin-top:8px}.d27-sub,.ld-p{margin-top:10px}.d27-sub :is(button,a){margin-left:0}#main>.page-hero.d27{margin-bottom:6px}}
 /* 플레이스: 가게 이름 바로 옆 */
 .sv-h h2+a.sv-pl{text-decoration:none;margin:0 auto 0 0;height:28px;padding:0 11px 0 9px;gap:4px;font-size:13px;background:var(--n-soft);border-color:transparent}.sv-h h2+a.sv-pl:hover{background:var(--n-soft2)}.sv-h h2+a.sv-pl:focus-visible{outline:2px solid var(--n-ink);outline-offset:2px}
 @media(max-width:560px){.sv-h h2+a.sv-pl{width:28px;padding:0!important}}
