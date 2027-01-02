@@ -11,7 +11,7 @@
    - 이번 달 누적 · 전월 같은 기간 대비 · 최근 매출일 · 일별 막대(최근 매출일 강조)
    - 매출은 다음 날 들어오므로 비교 기간은 '이번 달 마지막으로 들어온 날'까지
    - '매출 조회' → 매장별 매출 조회에 쌍용점이 선택된 채로 이동 (2026-11-19부터 직영점 매출 조회로)
-   - 데이터: 매출 관리와 같은 sales_data를 직접 받음 (LOADERS는 로그인 스크립트 안에만 있어 여기서 못 씀)
+   - 데이터: dash_sales (2027-01-02부터, 그 전에는 sales_data)
    - 2026-11-18 배달 추가: delivery_data(54-delivery-sales)의 순 배달매출을 더해 홀·포장 + 배달로 보여 줌. 두 자료는 각자 들어온 날까지
    - 2026-11-19 배민 포장(픽업) 추가: 포스·인프라D 어디에도 안 잡히는 배민 앱 결제 픽업. 따로 한 줄 + 막대 세 번째 색
    - 2026-11-19 모양 바꿈(방금 시안): 막대 그래프 없앰
@@ -40,8 +40,8 @@
   const dHas = x => (x.hasOrders && x.hasLedger) || x.hasPickup || x.hasCp;
 
   function calc([key, name, re, sid], bm, yd){
-    const ix = SALES.stores.findIndex(s => re.test(s)); if (ix < 0) return null;
-    const rows = SALES.rows.filter(r => r[1] === ix && r[0] <= yd), pm = prevYm(bm);
+    const ix = SVS.stores.findIndex(s => re.test(s)); if (ix < 0) return null;
+    const rows = SVS.rows.filter(r => r[1] === ix && r[0] <= yd), pm = prevYm(bm);
     const o = { key, name, cur: 0, end: '', first: '', hY: null, d: 0, dEnd: '', dAny: false, dY: null, cmp: null, from: '' };
     rows.forEach(r => {
       if (r[5] > 0 && (!o.first || r[0] < o.first)) o.first = r[0];
@@ -88,8 +88,8 @@
 
   function svHtml(){
     const yd = addDay(kst(), -1);
-    const idx = STORES.map(s => SALES.stores.findIndex(n => s[2].test(n)));
-    let last = ''; SALES.rows.forEach(r => { if (idx.includes(r[1]) && r[0] <= yd && r[0] > last) last = r[0]; });
+    const idx = STORES.map(s => SVS.stores.findIndex(n => s[2].test(n)));
+    let last = ''; SVS.rows.forEach(r => { if (idx.includes(r[1]) && r[0] <= yd && r[0] > last) last = r[0]; });
     if (!last) return '<div class="sv-empty">직영점 매출 자료가 아직 없어요.</div>';
     const bm = last.slice(0, 7), mon = +bm.slice(5);
     const L = STORES.map(s => calc(s, bm, yd)).filter(Boolean);
@@ -129,19 +129,18 @@
     return `<div class="sv-two n${L.length}" data-m="${svMode}">${L.map(card).join('')}</div>`;      // 직영점 합계는 2027-01-01에 뺌
   }
 
-  // 매출 데이터: 매출 조회 화면과 같은 sales_data를 받아 같은 변수(SALES)에 넣음. 30분 지나면 다시 받음
+  // 매출 데이터: dash_sales = sales_data와 같은 계산으로 직영점 최근 14개월만 (2027-01-02, 전체를 받으면 2초 넘게 걸림). 30분 지나면 다시 받음
   // 배달: delivery_data (월별 막대 때문에 1년 전 같은 달 1일 ~ 오늘). 배달 매출 화면에서 저장하면 DV_DASH_AT=0 이 되어 다시 받음
-  let SV_AT = 0, SV_DV = {}; window.DV_DASH_AT = 0;
+  let SV_AT = 0, SV_DV = {}, SVS = { stores: [], rows: [] }; window.DV_DASH_AT = 0;
   async function svLoad(){
     const today = kst();
     const dvP = (window.DV_DASH_AT && Date.now() - window.DV_DASH_AT < 30 * 60e3) ? null
       : Promise.all(STORES.map(x => window.SB.rpc('delivery_data', { p_store: x[3], p_from: (+today.slice(0, 4) - 1) + today.slice(4, 7) + '-01', p_to: today })
           .then(({ data, error }) => { if (!error && data) { SV_DV[x[3]] = data; return 1; } }).catch(() => {}))).then(r => { if (r[0]) window.DV_DASH_AT = Date.now(); });
-    if (!(SV_AT && Date.now() - SV_AT < 30 * 60e3 && SALES.rows.length)) {
-      const { data, error } = await window.SB.rpc('sales_data'); if (error) throw error;
+    if (!(SV_AT && Date.now() - SV_AT < 30 * 60e3 && SVS.rows.length)) {
+      const { data, error } = await window.SB.rpc('dash_sales'); if (error) throw error;
       Object.assign(META, data.meta || {});
-      SALES = data.sales || { stores: [], rows: [] };
-      S_MIN = SALES.rows.length ? SALES.rows[0][0] : ''; S_MAX = SALES.rows.length ? SALES.rows[SALES.rows.length - 1][0] : '';
+      SVS = data.sales || { stores: [], rows: [] };
       SV_AT = Date.now();
     }
     if (dvP) await dvP;
