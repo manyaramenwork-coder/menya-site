@@ -233,6 +233,7 @@
   // 대시보드로 갈 때 24번 파일이 그리는 옛 '불러오는 중' 화면을 그리자마자 바꿔 줌 (화면에 나오기 전이라 안 보임)
   const goBase = go;
   go = function(p){
+    if (p !== 'dash' && window.bowlTurn) setTimeout(window.bowlTurn, 400); // 다음에 열 때 나올 그림으로
     if (p === 'dash') { jtLast(); if (window.svWarm) window.svWarm(); }
     if (p === 'dash' && Date.now() - hiAt > 4000) hi = '';       // 대시보드에 새로 들어올 때마다 다른 인사
     const r = goBase.apply(this, arguments);
