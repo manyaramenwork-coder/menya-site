@@ -1,14 +1,14 @@
 /* ==========================================================
    새 디자인 색 (2027-01-02) — ui2027.css 다음에 불러옴
-   노란기 뺀 아이보리 바탕, 깊은 빨강, 대시보드 위는 나무 살 벽에 걸린 麺屋祭 간판(next/sign.webp, 휴대폰은 나무 살만), 아래는 진한 나무색
+   노란기 뺀 아이보리 바탕, 깊은 빨강, 대시보드 위는 나무 살 벽에 걸린 麺屋祭 간판(next/sign-wood.webp, 휴대폰은 나무 살만), 아래는 진한 나무색
    ========================================================== */
 :root{--brand:#b01f24;--brand-d:#8f171c;--n-bg:#f9f7f5;--n-pop:#fff;--n-ink:#24150d;--n-sub:#68584f;--n-line:#e7e0da;--n-soft:#f1ebe6;--n-soft2:#e6ddd6;--n-card:#f5f0ec;--n-desk:#f3efed;--n-edge:#e0d6cf;--n-head:#f8f5f2;--n-red:#b01f24;
   --k-foot:#2f1b10;--k-num:#ffcf7d;--k-link:#fff;
   --k-pos:right calc(max(48px,50vw - 672px) - 320px) top 0/1136px 311px;--k-fade:90deg,#2f1b10 3%,rgba(47,27,16,.72) 15%,transparent 31%;
-  --k-band:linear-gradient(var(--k-fade)) var(--k-pos) no-repeat,url(/next/sign.webp) var(--k-pos) no-repeat,#2f1b10}
+  --k-band:linear-gradient(var(--k-fade)) var(--k-pos) no-repeat,url(/next/sign-wood.webp) var(--k-pos) no-repeat,#2f1b10}
 @media(min-width:1985px){:root{--k-fade:90deg,#2f1b10 3%,rgba(47,27,16,.72) 15%,transparent 31%,transparent 74%,#2f1b10 99%}}
-@media(max-width:1000px){:root{--k-pos:right -225px top 0/900px 246px;--k-band:linear-gradient(transparent 190px,#2f1b10 244px),linear-gradient(var(--k-fade)) var(--k-pos) no-repeat,url(/next/sign.webp) var(--k-pos) no-repeat,#2f1b10}}
-@media(max-width:860px){:root{--k-pos:right 0 top 0/1290px 353px;--k-band:linear-gradient(var(--k-fade)) var(--k-pos) no-repeat,url(/next/sign.webp) var(--k-pos) no-repeat,#2f1b10;--k-fade:90deg,#2f1b10 72%,rgba(47,27,16,.8) 82%,rgba(47,27,16,.25)}}
+@media(max-width:1000px){:root{--k-pos:right -225px top 0/900px 246px;--k-band:linear-gradient(transparent 190px,#2f1b10 244px),linear-gradient(var(--k-fade)) var(--k-pos) no-repeat,url(/next/sign-wood.webp) var(--k-pos) no-repeat,#2f1b10}}
+@media(max-width:860px){:root{--k-pos:right 0 top 0/1290px 353px;--k-band:linear-gradient(var(--k-fade)) var(--k-pos) no-repeat,url(/next/sign-wood.webp) var(--k-pos) no-repeat,#2f1b10;--k-fade:90deg,#2f1b10 72%,rgba(47,27,16,.8) 82%,rgba(47,27,16,.25)}}
 #app .wrap{overflow-x:clip}
 /* 대시보드 윗부분 띠 (자료를 받는 동안의 빈 화면도 같은 자리) */
 #main:has(>.dash-sec),#main:has(>.d27-load){position:relative;isolation:isolate}
