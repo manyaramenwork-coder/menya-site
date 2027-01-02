@@ -53,7 +53,7 @@ function pageFcOrders(){
   <div class="data-note"><span class="status-dot"></span><span>FC다움 매장요청 (최근 1년) · ${FC_SYNCED} 기준</span><span class="tag">5분마다 자동 동기화</span></div>
   <section class="card query-card"><div class="section-title"><strong>${ic('filter')}조회 조건</strong></div>
    <div class="filters">
-    <div class="f"><label for="fc-d1">등록일</label><div class="daterow"><input type="date" id="fc-d1" value="2025-10-26"><span>~</span><input type="date" id="fc-d2" value="2026-10-25"></div></div>
+    <div class="f"><label for="fc-d1">등록일</label><div class="daterow"><input type="date" id="fc-d1" value="${fcDay(-1)}"><span>~</span><input type="date" id="fc-d2" value="${fcDay(0)}"></div></div>
     <div class="f"><label for="fc-st">매장 선택</label><select id="fc-st"><option value="">전체 매장</option>${stores.map(s => `<option>${s}</option>`).join('')}</select></div>
     <div class="f"><label for="fc-status">진행 상태</label><select id="fc-status"><option value="">전체</option><option>미확인</option><option>진행중</option><option>완료</option></select></div>
     <div class="f"><label for="fc-q">품목 검색<span>선택</span></label><input type="text" id="fc-q" placeholder="예: 우마미소스, 유니폼" onkeydown="if(event.key==='Enter')runFc()"></div>
@@ -62,6 +62,8 @@ function pageFcOrders(){
   </section><div id="res"></div>` + pageFoot();
   runFc();
 }
+// 조회 기간 처음 값: 1년 전 오늘 ~ 오늘 (한국 날짜). 2027-01-02 고정 날짜에서 바꿈
+function fcDay(y){ const d = new Date(Date.now() + 9 * 3600e3); d.setUTCFullYear(d.getUTCFullYear() + y); return d.toISOString().slice(0, 10); }
 function runFc(){
   const a = document.getElementById('fc-d1').value, b = document.getElementById('fc-d2').value;
   const st = document.getElementById('fc-st').value, ss = document.getElementById('fc-status').value, q = document.getElementById('fc-q').value.trim();
