@@ -52,9 +52,25 @@
     return hi.replace('2027년', new Date(Date.now() + 9 * 3600e3).getUTCFullYear() + '년').replace(/\{n\}(\??)/, (_, q) => `<span>${typeof greetName === 'function' ? greetName() : ''}${q}</span>`);
   }
 
+  /* ---------- 브랜드 채널 바로가기: 인사말 오른쪽 ----------
+     주소·권한은 왼쪽 메뉴(#side)의 '브랜드 채널'을 그대로 읽음 → 메뉴에 없는 등급에는 안 나옴 */
+  const CH = { '홈페이지': '<path d="M10 11h44a3 3 0 013 3v34a3 3 0 01-3 3H10a3 3 0 01-3-3V14a3 3 0 013-3z" fill="var(--a-soft)"/><path d="M7 22v-8a3 3 0 013-3h44a3 3 0 013 3v8z" fill="var(--a-red)"/><path d="M14 29h17v14H14zM37 30h12M37 36h8" fill="#fff"/><g fill="#fff" stroke="none"><circle cx="14" cy="16.500" r="1.900"/><circle cx="20" cy="16.500" r="1.900"/><circle cx="26" cy="16.500" r="1.900"/></g><path d="M40 39l15 6-6.500 2.500L46 54z" fill="#fff"/>',
+    '블로그': '<path d="M12 8h31a3 3 0 013 3v42a3 3 0 01-3 3H12a3 3 0 01-3-3V11a3 3 0 013-3z" fill="var(--a-soft)"/><path d="M16 15h14v10H16z" fill="#fff"/><path d="M16 32h19M16 39h13M16 46h9" fill="none"/><path d="M51 19l7 7-20 20-9 2 2-9z" fill="var(--a-red)"/><path d="M46 24l7 7" fill="none"/>',
+    '인스타그램': '<path d="M15 7h33a3 3 0 013 3v43a3 3 0 01-3 3H15a3 3 0 01-3-3V10a3 3 0 013-3z" fill="#fff"/><path d="M18 13h27v27H18z" fill="var(--a-soft)"/><circle cx="26" cy="21" r="3.500" fill="var(--a-red)"/><path d="M18 37l8-8 6 6 6-8 7 8v5H18z" fill="#fff"/><path d="M47 60c-8-5.500-12-9.500-12-14a6 6 0 0112-2 6 6 0 0112 2c0 4.500-4 8.500-12 14z" fill="var(--a-red)"/>',
+    '유튜브': '<path d="M9 10h46a3 3 0 013 3v32a3 3 0 01-3 3H9a3 3 0 01-3-3V13a3 3 0 013-3z" fill="var(--a-soft)"/><path d="M6 39h52v6a3 3 0 01-3 3H9a3 3 0 01-3-3z" fill="#fff"/><circle cx="32" cy="24.500" r="9.500" fill="var(--a-red)"/><path d="M29.500 20.300l6.500 4.200-6.500 4.200z" fill="#fff" stroke-width="1.500"/><path d="M13 43.500h20M39 43.500h12M24 56h16M32 48v8" fill="none"/>' };
+  function channels(hero){
+    const cat = [...document.querySelectorAll('#side .nav-items > .cat')].find(c => /^\s*브랜드 채널/.test(c.textContent)), sub = cat && cat.nextElementSibling;
+    const L = sub && sub.classList.contains('sub') ? [...sub.querySelectorAll('a[href]')].filter(a => !a.textContent.includes('플레이스')) : [];   // 플레이스는 매출 카드에 있음
+    let nav = hero.querySelector('.d27-ch'); if (!L.length) { if (nav) nav.remove(); return; }
+    if (!nav) { nav = document.createElement('nav'); nav.className = 'd27-ch'; nav.setAttribute('aria-label', '브랜드 채널'); hero.appendChild(nav); }
+    setHtml(nav, L.map(a => { const t = a.textContent.replace(/[↗\s]+$/, '').trim(), k = Object.keys(CH).find(x => t.includes(x));
+      return `<a href="${a.getAttribute('href')}" target="_blank" rel="noopener" title="${t} (새 창)"><span><svg viewBox="0 0 64 64" aria-hidden="true">${CH[k] || CH['홈페이지']}</svg></span>${k || t}</a>`; }).join(''));
+  }
+
   function head(){
     const hero = main.querySelector('.page-hero'); if (!hero) return;
     hero.classList.add('d27');
+    channels(hero);
     const now = new Date(Date.now() + 9 * 3600e3), day = '일월화수목금토'[now.getUTCDay()];
     setText(hero.querySelector('.eyebrow'), `${now.getUTCFullYear()}년 ${now.getUTCMonth() + 1}월 ${now.getUTCDate()}일 ${day}요일`);
     const h1 = hero.querySelector('h1'); if (!h1) return;
@@ -66,8 +82,11 @@
     const po = main.querySelector('.gmd-o .gmd-box'), fc = main.querySelector('.fcd');
     if (!fc || (po && !po.querySelector('.gmd-top') && !/못했어요/.test(po.textContent))) return setHtml(sub, '오늘 처리할 일을 확인하고 있어요.');
     const sum = els => [...els].reduce((s, e) => s + (parseInt(e.textContent) || 0), 0);
-    const n = sum(fc.querySelectorAll('.fcd-cnt b')) + (po ? sum(po.querySelectorAll('.gmd-top em')) : 0);
-    setHtml(sub, n ? `오늘 처리할 발주가 <em>${n}건</em> 있어요.` : '처리할 발주를 모두 끝냈어요.');
+    const nf = sum(fc.querySelectorAll('.fcd-cnt b')), np = po ? sum(po.querySelectorAll('.gmd-top em')) : 0, n = nf + np;
+    // 바로 가는 링크: 한쪽만 있으면 '발주 확인', 둘 다 있으면 각각
+    const a = (p, t) => `<button type="button" onclick="go('${p}')">${t} <span aria-hidden="true">→</span></button>`;
+    const link = nf && np ? a('fc-orders', `FC다움 ${nf}건`) + a('mp-orders', `파트너스 ${np}건`) : nf ? a('fc-orders', '발주 확인') : a('mp-orders', '발주 확인');
+    setHtml(sub, n ? `오늘 처리할 발주가 <em>${n}건</em> 있어요.<span>${link}</span>` : '처리할 발주를 모두 끝냈어요.');
   }
   function sections(){
     main.querySelectorAll(':scope > .dash-sec').forEach(s => {
