@@ -195,13 +195,13 @@
   };
 
   /* 매달 1~7일에는 제때 공급을 지난달 기준으로 (월초에는 며칠치뿐이라 순위가 뜻이 없음)
-     서버 함수 dash_jt_last. 못 받으면 원래대로 이번 달 숫자 */
+     서버 함수 dash_jt_last. 1.5초 안에 못 받으면 원래대로 이번 달 숫자 */
   function jtLast(){
     const sb = window.SB; if (!sb || sb.__jtLast) return; sb.__jtLast = true;
     const rpc = sb.rpc.bind(sb);
     sb.rpc = function(name){
       if (name !== 'dash_data' || new Date(Date.now() + 9 * 3600e3).getUTCDate() > 7) return rpc.apply(null, arguments);
-      return Promise.all([rpc.apply(null, arguments), Promise.resolve(rpc('dash_jt_last')).catch(() => null)]).then(([r, l]) => {
+      return Promise.all([rpc.apply(null, arguments), Promise.race([Promise.resolve(rpc('dash_jt_last')).catch(() => null), new Promise(z => setTimeout(z, 1500))])]).then(([r, l]) => {
         const d = l && !l.error && l.data;
         if (r && r.data && r.data.meta && !r.data.meta.dashPrev && d && d.jt && d.jt.supply > 0) { r.data.jt = d.jt; r.data.meta.dashLabel = d.label; }
         return r;
