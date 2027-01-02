@@ -344,3 +344,7 @@ html.mm-role-staff #main>#nt-dash-sec.dash-sec{grid-column:1/-1}
 .d27-sub,.ld-p{margin-top:14px;letter-spacing:-.005em}.d27-sub button{margin-left:20px}
 #main>.page-hero.d27{margin-bottom:12px}.ld-p{margin-bottom:32px}
 @media(max-width:860px){#app #main:has(>.dash-sec),#app #main:has(>.d27-load){padding-top:28px}#main .d27 h1,.ld-h{margin-top:8px}.d27-sub,.ld-p{margin-top:10px}.d27-sub button{margin-left:0}#main>.page-hero.d27{margin-bottom:6px}}
+/* 플레이스: 가게 이름 바로 옆 */
+.sv-h h2+a.sv-pl{text-decoration:none;margin:0 auto 0 0;height:28px;padding:0 11px 0 9px;gap:4px;font-size:13px;background:var(--n-soft);border-color:transparent}.sv-h h2+a.sv-pl:hover{background:var(--n-soft2)}.sv-h h2+a.sv-pl:focus-visible{outline:2px solid var(--n-ink);outline-offset:2px}
+@media(max-width:560px){.sv-h h2+a.sv-pl{width:28px;padding:0!important}}
+@media(max-width:350px){.sv-h{gap:5px}.sv-h h2{font-size:17px}.sv-h .sv-seg button{padding:0 6px}.sv-h a:not(.sv-pl){padding:0 7px}}
