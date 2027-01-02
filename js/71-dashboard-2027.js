@@ -151,6 +151,7 @@
   }
   main.addEventListener('click', e => {
     const b = e.target.closest('.d27-t button'); if (!b) return;
+    if (e.detail > 0) b.blur();                                 // 마우스로 눌렀을 때 검은 테두리가 남지 않게 (키보드로 옮길 때는 그대로 보임)
     sel = b.dataset.k; tiles();
     const s = [...main.querySelectorAll(':scope > .dash-sec')].find(x => nameOf(x) === sel); if (!s) return;
     main.querySelectorAll('.d27-in').forEach(x => x.classList.remove('d27-in')); void s.offsetWidth; s.classList.add('d27-in');
