@@ -1,10 +1,10 @@
 /* ==========================================================
    새 디자인 색 (2027-01-02) — ui2027.css 다음에 불러옴
-   노란기 뺀 아이보리 바탕, 깊은 빨강, 대시보드 위·아래는 같은 진한 갈색, 오른쪽 위 라멘 선 그림(next/bowl.svg)
+   노란기 뺀 아이보리 바탕, 깊은 빨강, 대시보드 위는 나무색, 아래는 이어지는 진한 나무색, 오른쪽 위 돈코츠라멘 판화 그림(next/ramen.svg)
    ========================================================== */
 :root{--brand:#b01f24;--brand-d:#8f171c;--n-bg:#f9f7f5;--n-pop:#fff;--n-ink:#24150d;--n-sub:#68584f;--n-line:#e7e0da;--n-soft:#f1ebe6;--n-soft2:#e6ddd6;--n-card:#f5f0ec;--n-desk:#f3efed;--n-edge:#e0d6cf;--n-head:#f8f5f2;--n-red:#b01f24;
-  --k-foot:#37221d;--k-num:#ffcf7d;--k-link:#fff;
-  --k-band:#37221d;--k-pat:url(/next/bowl.svg) right max(20px,calc(50vw - 790px)) top 6px/362px auto no-repeat}
+  --k-foot:#2f1b10;--k-num:#ffcf7d;--k-link:#fff;
+  --k-band:radial-gradient(760px 300px at 84% 30%,rgba(255,175,95,.13),transparent 78%),linear-gradient(100deg,#2f1b10,#47291a 55%,#5b3620);--k-pat:url(/next/ramen.svg) right max(56px,calc(50vw - 690px)) top 5px/264px auto no-repeat}
 #app .wrap{overflow-x:clip}
 /* 대시보드 윗부분 띠 (자료를 받는 동안의 빈 화면도 같은 자리) */
 #main:has(>.dash-sec),#main:has(>.d27-load){position:relative;isolation:isolate}
@@ -25,12 +25,12 @@
 #app #main:has(>.dash-sec){padding-bottom:0}
 #app #main:has(>.dash-sec)>.page-footer{margin:26px 0 0;padding:38px 0 42px;border:0;background:var(--k-foot);box-shadow:0 0 0 100vmax var(--k-foot);clip-path:inset(0 -100vmax -100vmax)}
 #app #main:has(>.dash-sec)>.page-footer::before{width:118px;height:40px;background-image:url('/logo_light.png');opacity:.95}
-#app #main:has(>.dash-sec)>.page-footer::after{order:1;color:#c9b5a6;border-left-color:#644c43;font-size:12.5px}
+#app #main:has(>.dash-sec)>.page-footer::after{order:1;color:#c9b39d;border-left-color:#5f4838;font-size:12.5px}
 .page-footer .d27-ch{order:2;margin-left:auto;display:flex;gap:26px}
 .page-footer .d27-ch a{flex-direction:column;height:auto;padding:0;gap:9px;background:none;border:0;border-radius:12px;box-shadow:none;color:#e2d0bb}
-.page-footer .d27-ch span{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1.5px solid #80604f;transition:background .18s,border-color .18s}
+.page-footer .d27-ch span{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1.5px solid #7a5b45;transition:background .18s,border-color .18s}
 .page-footer .d27-ch svg{width:23px;height:23px;fill:#f5e2c8;stroke:none}.page-footer .d27-ch b{font-size:12.5px;font-weight:500}.page-footer .d27-ch i{display:none}
 .page-footer .d27-ch a:hover{transform:none;box-shadow:none;color:#fff}.page-footer .d27-ch a:hover span{background:#b01f24;border-color:#b01f24}.page-footer .d27-ch a:hover svg{transform:none;fill:#fff}.page-footer .d27-ch a:focus-visible{outline-color:#fff;outline-offset:5px}
 @media(max-width:860px){#app #main:has(>.dash-sec)>.page-footer{flex-wrap:wrap;padding:28px 0 84px}#app #main:has(>.dash-sec)>.page-footer::after{flex:1;padding:0;border:0;font-size:10.5px}.page-footer .d27-ch{order:3;width:100%;margin:10px 0 0;gap:0}.page-footer .d27-ch a{flex:1}.d27-load::before,.d27-load::after{height:330px}}
-@media(max-width:1000px){:root{--k-pat:url(/next/bowl.svg) right -14px top 20px/270px auto no-repeat}}
-@media(max-width:640px){:root{--k-pat:url(/next/bowl.svg) right -62px top 34px/250px auto no-repeat}#main>.page-hero.d27::after,.d27-load::after{opacity:.3}}
+@media(max-width:1000px){:root{--k-pat:url(/next/ramen.svg) right 22px top 12px/210px auto no-repeat}}
+@media(max-width:640px){:root{--k-pat:url(/next/ramen.svg) right -50px top 40px/220px auto no-repeat}#main>.page-hero.d27::after,.d27-load::after{opacity:.3}}
