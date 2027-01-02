@@ -348,3 +348,9 @@ html.mm-role-staff #main>#nt-dash-sec.dash-sec{grid-column:1/-1}
 .sv-h h2+a.sv-pl{text-decoration:none;margin:0 auto 0 0;height:28px;padding:0 11px 0 9px;gap:4px;font-size:13px;background:var(--n-soft);border-color:transparent}.sv-h h2+a.sv-pl:hover{background:var(--n-soft2)}.sv-h h2+a.sv-pl:focus-visible{outline:2px solid var(--n-ink);outline-offset:2px}
 @media(max-width:560px){.sv-h h2+a.sv-pl{width:28px;padding:0!important}}
 @media(max-width:350px){.sv-h{gap:5px}.sv-h h2{font-size:17px}.sv-h .sv-seg button{padding:0 6px}.sv-h a:not(.sv-pl){padding:0 7px}}
+/* 오른쪽 칸: 어떤 그림을 눌러도 높이가 그림 버튼과 같게. 공지는 5줄까지(나머지는 '전체 보기'), 발주처럼 빠지면 안 되는 것은 칸 안에서 스크롤 */
+#main>.dash-sec :is(.ns-row,.fnn-drow,.gmd-n .gmd-row):nth-child(n+6 of .ns-row,.fnn-drow,.gmd-row){display:none}#main>.dash-sec :is(.ns-row,.fnn-drow,.gmd-n .gmd-row):nth-child(5 of .ns-row,.fnn-drow,.gmd-row){border-bottom:0}
+@media(min-width:861px){
+  #main:has(>.d27-t)>.dash-sec:not(#sv-dash-sec):not(.d27-off){display:flex;flex-direction:column;height:0;min-height:100%;overflow:hidden}
+  #main:has(>.d27-t)>.dash-sec:not(#sv-dash-sec)>.sec-head{flex:none}#main:has(>.d27-t)>.dash-sec:not(#sv-dash-sec)>:not(.sec-head){flex:0 1 auto;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#d8cec3 transparent}
+}
