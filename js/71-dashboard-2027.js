@@ -83,9 +83,9 @@
     if (!fc || (po && !po.querySelector('.gmd-top') && !/못했어요/.test(po.textContent))) return setHtml(sub, '오늘 처리할 일을 확인하고 있어요.');
     const sum = els => [...els].reduce((s, e) => s + (parseInt(e.textContent) || 0), 0);
     const nf = sum(fc.querySelectorAll('.fcd-cnt b')), np = po ? sum(po.querySelectorAll('.gmd-top em')) : 0, n = nf + np;
-    // 바로 가는 링크: 한쪽만 있으면 '발주 확인', 둘 다 있으면 각각
-    const a = (p, t) => `<button type="button" onclick="go('${p}')">${t} <span aria-hidden="true">→</span></button>`;
-    const link = nf && np ? a('fc-orders', `FC다움 ${nf}건`) + a('mp-orders', `파트너스 ${np}건`) : nf ? a('fc-orders', '발주 확인') : a('mp-orders', '발주 확인');
+    // 바로 가는 링크: FC다움은 처리하는 곳(FC다움 사이트)으로 새 창, 파트너스는 이 사이트의 발주 화면
+    const link = (nf ? `<a href="https://fcdaum.com/comu/helpdesk/list" target="_blank" rel="noopener" title="FC다움에서 처리하기 (새 창)">FC다움 ${nf}건 <span aria-hidden="true">↗</span></a>` : '') +
+      (np ? `<button type="button" onclick="go('mp-orders')">파트너스 ${np}건 <span aria-hidden="true">→</span></button>` : '');
     setHtml(sub, n ? `오늘 처리할 발주가 <em>${n}건</em> 있어요.<span>${link}</span>` : '처리할 발주를 모두 끝냈어요.');
   }
   function sections(){
