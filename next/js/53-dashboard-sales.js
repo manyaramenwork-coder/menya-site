@@ -29,6 +29,7 @@
   const prevYm = ym => { let y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1; if (!m) { m = 12; y--; } return y + '-' + String(m).padStart(2, '0'); };
   const dow = d => '일월화수목금토'[new Date(d + 'T00:00:00').getDay()];
   const can = () => !window.mmCan || mmCan('sales');
+  const PLACE = { sv: 'https://naver.me/xExWvsyT', bd: '' };      // 네이버 플레이스 주소. 불당점은 주소를 받으면 넣기 (비어 있으면 버튼 안 나옴)
   const STORES = [['sv', '쌍용본점', /쌍용/, 1], ['bd', '불당점', /불당/, 79]];
   const addDay = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
   const inMon = (d, ym) => d.slice(0, 7) === ym;
@@ -119,7 +120,7 @@
     const seg = `<span class="sv-seg" role="group" aria-label="막대 기준">${[['day', '일별'], ['mon', '월별']].map(([k, t]) => `<button type="button" data-m="${k}" aria-pressed="${svMode === k}" onclick="svSet('${k}')">${t}</button>`).join('')}</span>`;
     const SHOP = '<svg class="sv-ic" viewBox="0 0 64 64" aria-hidden="true"><path d="M11 28v27h42V28" fill="#fff"/><path d="M8 12h48l4 16a7 7 0 01-14 0 7 7 0 01-14 0 7 7 0 01-14 0 7 7 0 01-14 0z" fill="#c62429"/><path d="M18 12l-2 16M32 12v16M46 12l2 16" fill="none"/><path d="M17 38h14v17H17z" fill="#f6e3d3"/><path d="M36 38h12v9H36z" fill="#f6e3d3"/></svg>';
     const card = o => `<div class="sv-st">
-      <div class="sv-h">${SHOP}<h2>${o.name}</h2>${seg}<a role="button" tabindex="0" onclick="svGo('${o.key}')">매출 조회</a></div>
+      <div class="sv-h">${SHOP}<h2>${o.name}</h2>${seg}<a role="button" tabindex="0" onclick="svGo('${o.key}')">매출 조회</a>${PLACE[o.key] ? `<a class="sv-pl" href="${PLACE[o.key]}" target="_blank" rel="noopener" title="${o.name} 네이버 플레이스 열기 (새 창)" aria-label="${o.name} 네이버 플레이스 열기 (새 창)"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill-rule="evenodd" d="M32 5a21 21 0 0121 21c0 13-13 24-18 31a4 4 0 01-6 0C24 50 11 39 11 26A21 21 0 0132 5zm0 13a8 8 0 100 16 8 8 0 000-16z"/></svg><span>플레이스</span></a>` : ''}</div>
       <div class="sv-row"><div class="sv-n"><span>${mon}월 매출${o.end ? ` (${dayNo(o.end)}일까지)` : ''}</span>
       <b class="sv-big">${o.end || o.d ? won(o.total) + '원' : '집계 전'}</b>
       <span class="sv-cmp">${o.cmp ? `<em class="${o.cmp.p > 0 ? 'up' : o.cmp.p < 0 ? 'dn' : ''}">${o.cmp.p > 0 ? '▲ ' : o.cmp.p < 0 ? '▼ ' : ''}${Math.abs(o.cmp.p)}%</em> ${o.cmp.lab}` : o.from ? `전월 대비는 ${o.from} 표시` : '&nbsp;'}</span></div>${chart(o, 'day')}${chart(o, 'mon')}</div>
